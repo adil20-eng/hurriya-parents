@@ -3,37 +3,20 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لوحة الإدارة - إعدادية الحرية المهنية</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إدارة إعدادية الحرية المهنية</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;font-family:Tahoma,Arial;
- background:#f1f5f9;color:#183153
-}
-header{
- background:#123b63;color:white;
- padding:25px 15px;text-align:center
-}
-main{max-width:600px;margin:25px auto;padding:15px}
-.card{
- background:white;border-radius:14px;
- padding:22px;margin-bottom:16px;
- box-shadow:0 3px 12px #0001
-}
-input,button{
- width:100%;padding:13px;margin-top:12px;
- border-radius:8px;font-size:16px
-}
+body{margin:0;font-family:Tahoma,Arial;background:#f1f5f9;color:#183153}
+header{background:#123b63;color:white;text-align:center;padding:25px 12px}
+main{max-width:480px;margin:30px auto;padding:15px}
+.card{background:white;border-radius:14px;padding:22px;box-shadow:0 3px 15px #0001}
+input,button{width:100%;padding:13px;margin-top:13px;border-radius:8px;font-size:16px}
 input{border:1px solid #cbd5e1}
-button{
- border:0;background:#1769aa;color:white;
- cursor:pointer
-}
-.secondary{background:#e8eef5;color:#123b63}
+button{border:0;background:#1769aa;color:white}
+button:disabled{opacity:.6}
+#message{font-size:14px;line-height:1.8}
 .hidden{display:none}
-.menu button{text-align:right;margin-top:10px}
-.note{font-size:13px;color:#64748b}
 </style>
 </head>
 <body>
@@ -43,26 +26,76 @@ button{
 </header>
 <main>
 <section class="card" id="login">
-<h3>دخول الإدارة</h3>
-<p>يرجى تسجيل الدخول بحسابك الإداري</p>
-<input type="email" placeholder="البريد الإلكتروني">
-<input type="password" placeholder="كلمة المرور">
-<button onclick="alert('سيتم تفعيل تسجيل الدخول الآمن عند ربط Firebase')">
-تسجيل الدخول
-</button>
-<p class="note">الدخول مخصص للمدير والموظفين المخولين فقط.</p>
+<h3>تسجيل دخول الإدارة</h3>
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="password" type="password" placeholder="كلمة المرور">
+<button id="loginBtn" type="button">دخول</button>
+<p id="message" role="status"></p>
 </section>
-<section class="card hidden" id="dashboard">
-<h3>مرحباً بك في لوحة الإدارة</h3>
-<div class="menu">
-<button>إدارة الطلبة</button>
-<button>إدارة الموظفين</button>
-<button>إرسال التبليغات</button>
-<button>تسجيل حضور ولي الأمر</button>
-<button>التقارير</button>
-<button>سجل العمليات</button>
-</div>
+
+<section class="card hidden" id="welcome">
+<h3>تم تسجيل الدخول</h3>
+<p id="account"></p>
+<p>لم يتم تفعيل صلاحيات الإدارة بعد.</p>
+<button id="logoutBtn" type="button">تسجيل الخروج</button>
 </section>
 </main>
+
+<script type="module">
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+ getAuth, signInWithEmailAndPassword, signOut,
+ onAuthStateChanged
+} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyBjXJf6wKPFCe51nQ9VS1lX6xlSPGfnbkI",
+ authDomain: "hurriya-parents.firebaseapp.com",
+ projectId: "hurriya-parents",
+ storageBucket: "hurriya-parents.firebasestorage.app",
+ messagingSenderId: "892114702898",
+ appId: "1:892114702898:web:d6f5ab4067b0c58055e22b"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+const loginBox = document.getElementById("login");
+const welcomeBox = document.getElementById("welcome");
+const message = document.getElementById("message");
+
+document.getElementById("loginBtn").addEventListener("click", async () => {
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ message.textContent = "جارٍ التحقق من الحساب...";
+
+ try {
+   await signInWithEmailAndPassword(auth,email,password);
+ } catch(error) {
+   message.textContent = "تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.";
+ }
+});
+
+onAuthStateChanged(auth, user => {
+ if(user) {
+   loginBox.classList.add("hidden");
+   welcomeBox.classList.remove("hidden");
+   document.getElementById("account").textContent =
+     "الحساب: " + (user.email || "مستخدم مسجل");
+ } else {
+   loginBox.classList.remove("hidden");
+   welcomeBox.classList.add("hidden");
+ }
+});
+
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+ await signOut(auth);
+ message.textContent = "تم تسجيل الخروج.";
+});
+</script>
 </body>
 </html>
