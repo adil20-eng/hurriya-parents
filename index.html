@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بوابة أولياء الأمور</title>
+<style>
+body {
+  margin: 0;
+  font-family: Tahoma, Arial, sans-serif;
+  background: #f1f5f9;
+  color: #183153;
+}
+header {
+  background: #123b63;
+  color: white;
+  text-align: center;
+  padding: 28px 15px;
+}
+header h1 { margin: 0 0 10px; }
+main {
+  max-width: 480px;
+  margin: 35px auto;
+  padding: 20px;
+}
+.card {
+  background: white;
+  padding: 25px;
+  border-radius: 14px;
+  box-shadow: 0 3px 14px #0001;
+}
+input, button {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px;
+  margin-top: 12px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+input { border: 1px solid #cbd5e1; }
+button {
+  background: #1769aa;
+  color: white;
+  border: 0;
+  cursor: pointer;
+}
+footer {
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+  padding: 20px;
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>بوابة أولياء الأمور</h1>
+  <div>إعدادية الحرية المهنية</div>
+</header>
+<main>
+  <div class="card">
+    <h2>مرحباً بكم</h2>
+    <p>بوابة متابعة الطلبة والتبليغات المدرسية.</p>
+    <label for="code">كود ولي الأمر</label>
+    <input id="code" type="password"
+      placeholder="أدخل الكود السري">
+    <button type="button"
+      onclick="alert('سيتم تفعيل تسجيل الدخول بعد ربط النظام الآمن')">
+      دخول
+    </button>
+    <p style="font-size:13px;color:#64748b">
+      للاستفسار يرجى مراجعة إدارة المدرسة.
+    </p>
+  </div>
+</main>
+<footer>
+  جميع الحقوق محفوظة © إعدادية الحرية المهنية
+</footer>
+</body>
+</html>
