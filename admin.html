@@ -140,18 +140,24 @@
         message.textContent = data.message;
 
       } catch (error) {
-        message.textContent =
-          "تعذر تسجيل الدخول أو الاتصال بالخدمة. تحقق من البيانات والاتصال.";
-      }
-    });
+  console.error("Login Error:", error);
 
-    document.getElementById("logoutButton")
-      .addEventListener("click", async () => {
-        await signOut(auth);
-        form.classList.remove("hidden");
-        dashboard.classList.add("hidden");
-        message.textContent = "تم تسجيل الخروج.";
-      });
+  message.textContent =
+    error.code === "auth/invalid-credential"
+      ? "البريد الإلكتروني أو كلمة المرور غير صحيحة."
+      : error.code === "auth/network-request-failed"
+      ? "تعذر الاتصال بخدمة Firebase."
+            : error.message || "حدث خطأ غير معروف.";
+}
+});
+
+document.getElementById("logoutButton")
+  .addEventListener("click", async () => {
+    await signOut(auth);
+    form.classList.remove("hidden");
+    dashboard.classList.add("hidden");
+    message.textContent = "تم تسجيل الخروج.";
+  });
   </script>
 
 </body>
