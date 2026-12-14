@@ -2,100 +2,157 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>إدارة إعدادية الحرية المهنية</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Tahoma,Arial;background:#f1f5f9;color:#183153}
-header{background:#123b63;color:white;text-align:center;padding:25px 12px}
-main{max-width:480px;margin:30px auto;padding:15px}
-.card{background:white;border-radius:14px;padding:22px;box-shadow:0 3px 15px #0001}
-input,button{width:100%;padding:13px;margin-top:13px;border-radius:8px;font-size:16px}
-input{border:1px solid #cbd5e1}
-button{border:0;background:#1769aa;color:white}
-button:disabled{opacity:.6}
-#message{font-size:14px;line-height:1.8}
-.hidden{display:none}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة إدارة إعدادية الحرية المهنية</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f4f8;
+      margin: 0;
+      padding: 25px;
+      text-align: center;
+    }
+    .box {
+      background: white;
+      max-width: 430px;
+      margin: 35px auto;
+      padding: 25px;
+      border-radius: 14px;
+      box-shadow: 0 2px 12px #0002;
+    }
+    input, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 13px;
+      margin: 9px 0;
+      border-radius: 7px;
+      font-size: 16px;
+    }
+    input { border: 1px solid #ccc; }
+    button {
+      background: #176b45;
+      color: white;
+      border: 0;
+      cursor: pointer;
+    }
+    #message { line-height: 1.8; margin-top: 15px; }
+    .hidden { display: none; }
+  </style>
 </head>
 <body>
-<header>
-<h2>لوحة الإدارة</h2>
-<p>إعدادية الحرية المهنية</p>
-</header>
-<main>
-<section class="card" id="login">
-<h3>تسجيل دخول الإدارة</h3>
-<input id="email" type="email" placeholder="البريد الإلكتروني">
-<input id="password" type="password" placeholder="كلمة المرور">
-<button id="loginBtn" type="button">دخول</button>
-<p id="message" role="status"></p>
-</section>
 
-<section class="card hidden" id="welcome">
-<h3>تم تسجيل الدخول</h3>
-<p id="account"></p>
-<p>لم يتم تفعيل صلاحيات الإدارة بعد.</p>
-<button id="logoutBtn" type="button">تسجيل الخروج</button>
-</section>
-</main>
+  <div class="box">
+    <h2>إعدادية الحرية المهنية</h2>
+    <h3>لوحة الإدارة</h3>
 
-<script type="module">
-import { initializeApp } from
-"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    <form id="loginForm">
+      <input id="email" type="email"
+        placeholder="البريد الإلكتروني" required>
+      <input id="password" type="password"
+        placeholder="كلمة المرور" required>
+      <button type="submit">تسجيل الدخول</button>
+    </form>
 
-import {
- getAuth, signInWithEmailAndPassword, signOut,
- onAuthStateChanged
-} from
-"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+    <div id="dashboard" class="hidden">
+      <h3 id="welcome"></h3>
+      <p id="role"></p>
+      <button id="logoutButton">تسجيل الخروج</button>
+    </div>
 
-const firebaseConfig = {
- apiKey: "AIzaSyBjXJf6wKPFCe51nQ9VS1lX6xlSPGfnbkI",
- authDomain: "hurriya-parents.firebaseapp.com",
- projectId: "hurriya-parents",
- storageBucket: "hurriya-parents.firebasestorage.app",
- messagingSenderId: "892114702898",
- appId: "1:892114702898:web:d6f5ab4067b0c58055e22b"
-};
+    <p id="message">يرجى تسجيل الدخول للمتابعة.</p>
+  </div>
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+  <script type="module">
+    import { initializeApp }
+      from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 
-const loginBox = document.getElementById("login");
-const welcomeBox = document.getElementById("welcome");
-const message = document.getElementById("message");
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
-document.getElementById("loginBtn").addEventListener("click", async () => {
- const email = document.getElementById("email").value.trim();
- const password = document.getElementById("password").value;
+    const firebaseConfig = {
+      apiKey: "AIzaSyBjXJf6wKPFCe51nQ9VS1lX6xlSPGfnbkI",
+      authDomain: "hurriya-parents.firebaseapp.com",
+      projectId: "hurriya-parents",
+      storageBucket: "hurriya-parents.firebasestorage.app",
+      messagingSenderId: "892114702898",
+      appId: "1:892114702898:web:d6f5ab4067b0c58055e22b"
+    };
 
- message.textContent = "جارٍ التحقق من الحساب...";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
 
- try {
-   await signInWithEmailAndPassword(auth,email,password);
- } catch(error) {
-   message.textContent = "تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.";
- }
-});
+    const API_URL =
+      "https://hurriya-parents-api.adilhade20.workers.dev";
 
-onAuthStateChanged(auth, user => {
- if(user) {
-   loginBox.classList.add("hidden");
-   welcomeBox.classList.remove("hidden");
-   document.getElementById("account").textContent =
-     "الحساب: " + (user.email || "مستخدم مسجل");
- } else {
-   loginBox.classList.remove("hidden");
-   welcomeBox.classList.add("hidden");
- }
-});
+    const form = document.getElementById("loginForm");
+    const message = document.getElementById("message");
+    const dashboard = document.getElementById("dashboard");
 
-document.getElementById("logoutBtn").addEventListener("click", async () => {
- await signOut(auth);
- message.textContent = "تم تسجيل الخروج.";
-});
-</script>
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      message.textContent = "جارٍ التحقق من الحساب...";
+      dashboard.classList.add("hidden");
+
+      try {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+
+        const result = await signInWithEmailAndPassword(
+          auth, email, password
+        );
+
+        const token = await result.user.getIdToken(true);
+
+        const response = await fetch(API_URL + "/auth/role", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify({})
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.authorized) {
+          await signOut(auth);
+          message.textContent =
+            data.message || data.error || "لم يتم منح هذا الحساب صلاحيات.";
+          return;
+        }
+
+        form.classList.add("hidden");
+        dashboard.classList.remove("hidden");
+
+        document.getElementById("welcome").textContent =
+          "مرحباً بك: " + result.user.email;
+
+        document.getElementById("role").textContent =
+          data.role === "manager"
+            ? "الصلاحية: مدير النظام"
+            : "الصلاحية: موظف";
+
+        message.textContent = data.message;
+
+      } catch (error) {
+        message.textContent =
+          "تعذر تسجيل الدخول أو الاتصال بالخدمة. تحقق من البيانات والاتصال.";
+      }
+    });
+
+    document.getElementById("logoutButton")
+      .addEventListener("click", async () => {
+        await signOut(auth);
+        form.classList.remove("hidden");
+        dashboard.classList.add("hidden");
+        message.textContent = "تم تسجيل الخروج.";
+      });
+  </script>
+
 </body>
 </html>
