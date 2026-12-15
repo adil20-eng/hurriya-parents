@@ -229,10 +229,24 @@ async function loadStudents() {
       item.appendChild(title);
 
       const details = document.createElement("p");
-      details.textContent =
-        "ولي الأمر: " + (student.parent_name || "غير محدد") +
-        " — الهاتف: " + (student.phone || "غير محدد");
-      item.appendChild(details);
+details.textContent =
+  "ولي الأمر: " + (student.parent_name || "غير محدد") +
+  " — الهاتف: " + (student.phone || "غير محدد");
+item.appendChild(details);
+
+const code = document.createElement("p");
+code.textContent = "كود ولي الأمر: " + (student.parent_code || "غير متوفر");
+item.appendChild(code);
+
+if (student.parent_code) {
+  const copyButton = document.createElement("button");
+  copyButton.textContent = "نسخ الكود";
+  copyButton.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(student.parent_code);
+    copyButton.textContent = "تم نسخ الكود";
+  });
+  item.appendChild(copyButton);
+}
 
       const editButton = document.createElement("button");
       editButton.className = "editButton";
