@@ -277,19 +277,19 @@ studentForm.addEventListener("submit", async (event) => {
   saveStudent.disabled = true;
   studentMessage.textContent = "جارٍ حفظ البيانات...";
 
-  try {
+    try {
+    let successMessage = "";
+
     if (editingId !== null) {
       await apiRequest("/students/" + editingId, "PUT", studentData);
-      studentMessage.textContent = "تم تعديل بيانات الطالب.";
-    
-} else {
-  const result = await apiRequest("/students", "POST", studentData);
+      successMessage = "تم تعديل بيانات الطالب بنجاح.";
+    } else {
+      const result = await apiRequest("/students", "POST", studentData);
 
-  studentMessage.textContent =
-    "تمت إضافة الطالب بنجاح.\n" +
-    "كود ولي الأمر: " + result.parent_code;
-}
-
+      successMessage =
+        "تمت إضافة الطالب بنجاح.\n" +
+        "كود ولي الأمر: " + (result.parent_code || "لم يصل الكود من الخادم");
+    }
 
     studentForm.reset();
     editingId = null;
@@ -297,6 +297,8 @@ studentForm.addEventListener("submit", async (event) => {
     cancelEdit.classList.add("hidden");
 
     await loadStudents();
+
+    studentMessage.textContent = successMessage;
 
   } catch (error) {
     studentMessage.textContent = "تعذر الحفظ: " + error.message;
