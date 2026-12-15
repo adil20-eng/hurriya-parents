@@ -281,10 +281,15 @@ studentForm.addEventListener("submit", async (event) => {
     if (editingId !== null) {
       await apiRequest("/students/" + editingId, "PUT", studentData);
       studentMessage.textContent = "تم تعديل بيانات الطالب.";
-    } else {
-      await apiRequest("/students", "POST", studentData);
-      studentMessage.textContent = "تمت إضافة الطالب بنجاح.";
-    }
+    
+} else {
+  const result = await apiRequest("/students", "POST", studentData);
+
+  studentMessage.textContent =
+    "تمت إضافة الطالب بنجاح.\n" +
+    "كود ولي الأمر: " + result.parent_code;
+}
+
 
     studentForm.reset();
     editingId = null;
