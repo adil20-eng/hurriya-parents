@@ -259,7 +259,6 @@ async function loadStudents() {
     studentMessage.textContent = "تعذر تحميل الطلاب: " + error.message;
   }
 }
-
 studentForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
@@ -271,13 +270,14 @@ studentForm.addEventListener("submit", async (event) => {
 
   if (!studentData.student_name) {
     studentMessage.textContent = "يرجى كتابة اسم الطالب.";
+    alert("يرجى كتابة اسم الطالب.");
     return;
   }
 
   saveStudent.disabled = true;
   studentMessage.textContent = "جارٍ حفظ البيانات...";
 
-    try {
+  try {
     let successMessage = "";
 
     if (editingId !== null) {
@@ -288,7 +288,8 @@ studentForm.addEventListener("submit", async (event) => {
 
       successMessage =
         "تمت إضافة الطالب بنجاح.\n" +
-        "كود ولي الأمر: " + (result.parent_code || "لم يصل الكود من الخادم");
+        "كود ولي الأمر: " +
+        (result.parent_code || "لم يصل الكود من الخادم");
     }
 
     studentForm.reset();
@@ -299,9 +300,12 @@ studentForm.addEventListener("submit", async (event) => {
     await loadStudents();
 
     studentMessage.textContent = successMessage;
+    alert(successMessage);
 
   } catch (error) {
     studentMessage.textContent = "تعذر الحفظ: " + error.message;
+    alert("تعذر الحفظ: " + error.message);
+
   } finally {
     saveStudent.disabled = false;
   }
