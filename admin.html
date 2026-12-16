@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -21,7 +20,7 @@ body {
   border-radius: 14px;
   box-shadow: 0 2px 12px #0002;
 }
-input, button {
+input, button, select, textarea {
   width: 100%;
   box-sizing: border-box;
   padding: 13px;
@@ -29,7 +28,8 @@ input, button {
   border-radius: 7px;
   font-size: 16px;
 }
-input { border: 1px solid #ccc; }
+input, select, textarea { border: 1px solid #ccc; }
+textarea { min-height: 110px; resize: vertical; }
 button {
   background: #176b45;
   color: white;
@@ -38,16 +38,18 @@ button {
 }
 button:disabled { opacity: .6; }
 .hidden { display: none; }
-#message, #studentMessage { line-height: 1.8; }
-.student {
+#message, #studentMessage, #noticeMessage { line-height: 1.8; }
+.student, .notice {
   background: #f1f4f8;
   padding: 12px;
   margin: 10px 0;
   border-radius: 8px;
   text-align: right;
+  overflow-wrap: anywhere;
 }
 .editButton { background: #245b91; }
 .cancelButton { background: #777; }
+.noticeButton { background: #176b45; }
 </style>
 </head>
 <body>
@@ -90,6 +92,34 @@ button:disabled { opacity: .6; }
   <div id="studentsList"></div>
 </div>
 
+<!-- قسم التبليغات المدرسية -->
+<div class="box hidden" id="notificationsPanel">
+  <h2>إرسال التبليغات المدرسية</h2>
+  <p>اختر الطالب واكتب التبليغ ليظهر في بوابة ولي الأمر الخاصة به.</p>
+
+  <form id="notificationForm">
+    <select id="notificationStudent" required>
+      <option value="">اختر الطالب</option>
+    </select>
+
+    <textarea id="notificationText"
+      placeholder="اكتب نص التبليغ هنا..."
+      required></textarea>
+
+    <button id="sendNotification" type="submit">
+      إرسال التبليغ
+    </button>
+  </form>
+
+  <p id="noticeMessage">التبليغات المدرسية.</p>
+
+  <button id="refreshNotifications" type="button">
+    تحديث قائمة التبليغات
+  </button>
+
+  <div id="notificationsList"></div>
+</div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {
@@ -115,14 +145,22 @@ const loginForm = document.getElementById("loginForm");
 const loginButton = document.getElementById("loginButton");
 const dashboard = document.getElementById("dashboard");
 const studentsPanel = document.getElementById("studentsPanel");
+const notificationsPanel = document.getElementById("notificationsPanel");
 const message = document.getElementById("message");
 const studentMessage = document.getElementById("studentMessage");
+const noticeMessage = document.getElementById("noticeMessage");
 const studentForm = document.getElementById("studentForm");
 const studentsList = document.getElementById("studentsList");
 const saveStudent = document.getElementById("saveStudent");
 const cancelEdit = document.getElementById("cancelEdit");
+const notificationForm = document.getElementById("notificationForm");
+const notificationStudent = document.getElementById("notificationStudent");
+const notificationText = document.getElementById("notificationText");
+const sendNotification = document.getElementById("sendNotification");
+const notificationsList = document.getElementById("notificationsList");
 
 let editingId = null;
+let currentStudents = [];
 
 async function apiRequest(path, method = "GET", body = null) {
   if (!auth.currentUser) {
@@ -159,6 +197,7 @@ loginForm.addEventListener("submit", async (event) => {
   loginButton.disabled = true;
   message.textContent = "جارٍ التحقق من الحساب...";
   studentsPanel.classList.add("hidden");
+  notificationsPanel.classList.add("hidden");
 
   try {
     const email = document.getElementById("email").value.trim();
@@ -186,6 +225,7 @@ loginForm.addEventListener("submit", async (event) => {
     loginForm.classList.add("hidden");
     dashboard.classList.remove("hidden");
     studentsPanel.classList.remove("hidden");
+    notificationsPanel.classList.remove("hidden");
 
     document.getElementById("welcome").textContent =
       "مرحباً بك: " + result.user.email;
@@ -196,6 +236,7 @@ loginForm.addEventListener("submit", async (event) => {
     message.textContent = data.message || "تم تسجيل الدخول بنجاح.";
 
     await loadStudents();
+    await loadNotifications();
 
   } catch (error) {
     console.error(error);
@@ -214,7 +255,22 @@ async function loadStudents() {
       ? result
       : (result.students || []);
 
+    currentStudents = students;
     studentsList.replaceChildren();
+
+    // تحديث قائمة اختيار الطالب في التبليغات
+    notificationStudent.replaceChildren();
+    const firstOption = document.createElement("option");
+    firstOption.value = "";
+    firstOption.textContent = "اختر الطالب";
+    notificationStudent.appendChild(firstOption);
+
+    students.forEach((student) => {
+      const option = document.createElement("option");
+      option.value = student.id;
+      option.textContent = student.student_name || "طالب";
+      notificationStudent.appendChild(option);
+    });
 
     if (students.length === 0) {
       studentsList.textContent = "لا يوجد طلاب مسجلون حتى الآن.";
@@ -229,24 +285,28 @@ async function loadStudents() {
       item.appendChild(title);
 
       const details = document.createElement("p");
-details.textContent =
-  "ولي الأمر: " + (student.parent_name || "غير محدد") +
-  " — الهاتف: " + (student.phone || "غير محدد");
-item.appendChild(details);
+      details.textContent =
+        "ولي الأمر: " + (student.parent_name || "غير محدد") +
+        " — الهاتف: " + (student.phone || "غير محدد");
+      item.appendChild(details);
 
-const code = document.createElement("p");
-code.textContent = "كود ولي الأمر: " + (student.parent_code || "غير متوفر");
-item.appendChild(code);
+      const code = document.createElement("p");
+      code.textContent = "كود ولي الأمر: " + (student.parent_code || "غير متوفر");
+      item.appendChild(code);
 
-if (student.parent_code) {
-  const copyButton = document.createElement("button");
-  copyButton.textContent = "نسخ الكود";
-  copyButton.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(student.parent_code);
-    copyButton.textContent = "تم نسخ الكود";
-  });
-  item.appendChild(copyButton);
-}
+      if (student.parent_code) {
+        const copyButton = document.createElement("button");
+        copyButton.textContent = "نسخ الكود";
+        copyButton.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(student.parent_code);
+            copyButton.textContent = "تم نسخ الكود";
+          } catch {
+            alert("تعذر النسخ. يمكنك تحديد الكود ونسخه يدوياً.");
+          }
+        });
+        item.appendChild(copyButton);
+      }
 
       const editButton = document.createElement("button");
       editButton.className = "editButton";
@@ -273,6 +333,7 @@ if (student.parent_code) {
     studentMessage.textContent = "تعذر تحميل الطلاب: " + error.message;
   }
 }
+
 studentForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
@@ -299,10 +360,8 @@ studentForm.addEventListener("submit", async (event) => {
       successMessage = "تم تعديل بيانات الطالب بنجاح.";
     } else {
       const result = await apiRequest("/students", "POST", studentData);
-
       successMessage =
-        "تمت إضافة الطالب بنجاح.\n" +
-        "كود ولي الأمر: " +
+        "تمت إضافة الطالب بنجاح.\nكود ولي الأمر: " +
         (result.parent_code || "لم يصل الكود من الخادم");
     }
 
@@ -335,6 +394,95 @@ cancelEdit.addEventListener("click", () => {
 
 document.getElementById("refreshStudents").addEventListener("click", loadStudents);
 
+// إرسال تبليغ لطالب محدد
+notificationForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const studentId = Number(notificationStudent.value);
+  const text = notificationText.value.trim();
+
+  if (!studentId) {
+    alert("يرجى اختيار الطالب.");
+    return;
+  }
+
+  if (!text) {
+    alert("يرجى كتابة نص التبليغ.");
+    return;
+  }
+
+  sendNotification.disabled = true;
+  noticeMessage.textContent = "جارٍ إرسال التبليغ...";
+
+  try {
+    const result = await apiRequest("/notifications", "POST", {
+      student_id: studentId,
+      message: text
+    });
+
+    noticeMessage.textContent = result.message || "تم إرسال التبليغ بنجاح.";
+    notificationForm.reset();
+
+    await loadNotifications();
+    alert("تم إرسال التبليغ بنجاح.");
+
+  } catch (error) {
+    noticeMessage.textContent = "تعذر إرسال التبليغ: " + error.message;
+    alert("تعذر إرسال التبليغ: " + error.message);
+
+  } finally {
+    sendNotification.disabled = false;
+  }
+});
+
+// عرض سجل التبليغات
+async function loadNotifications() {
+  try {
+    noticeMessage.textContent = "جارٍ تحميل التبليغات...";
+
+    const result = await apiRequest("/notifications");
+    const notifications = result.notifications || [];
+
+    notificationsList.replaceChildren();
+
+    if (notifications.length === 0) {
+      notificationsList.textContent = "لا توجد تبليغات مسجلة حالياً.";
+    }
+
+    notifications.forEach((notice) => {
+      const item = document.createElement("div");
+      item.className = "notice";
+
+      const student = document.createElement("strong");
+      student.textContent = "الطالب: " + (notice.student_name || "غير معروف");
+      item.appendChild(student);
+
+      const content = document.createElement("p");
+      content.textContent = notice.message || "";
+      item.appendChild(content);
+
+      const date = document.createElement("small");
+      date.textContent = "تاريخ الإرسال: " + (notice.created_at || "غير محدد");
+      item.appendChild(date);
+
+      const read = document.createElement("p");
+      read.textContent = notice.read_at
+        ? "الحالة: تمت القراءة"
+        : "الحالة: لم تتم القراءة بعد";
+      item.appendChild(read);
+
+      notificationsList.appendChild(item);
+    });
+
+    noticeMessage.textContent = "تم تحميل سجل التبليغات.";
+  } catch (error) {
+    noticeMessage.textContent = "تعذر تحميل التبليغات: " + error.message;
+  }
+}
+
+document.getElementById("refreshNotifications")
+  .addEventListener("click", loadNotifications);
+
 document.getElementById("logoutButton").addEventListener("click", async () => {
   await signOut(auth);
 
@@ -342,8 +490,12 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
   loginForm.classList.remove("hidden");
   dashboard.classList.add("hidden");
   studentsPanel.classList.add("hidden");
+  notificationsPanel.classList.add("hidden");
 
   studentsList.replaceChildren();
+  notificationsList.replaceChildren();
+  currentStudents = [];
+
   message.textContent = "تم تسجيل الخروج.";
 });
 </script>
