@@ -58,6 +58,7 @@ button:disabled { opacity: .6; }
   overflow-wrap: anywhere;
 }
 .editButton { background: #245b91; }
+.deleteButton { background: #c62828; }
 .cancelButton { background: #777; }
 
 .parent-code {
@@ -310,7 +311,7 @@ function extractStudents(result) {
   return [];
 }
 
-// استخراج كود ولي الأمر مع دعم أسماء الحقول المختلفة
+// استخراج كود ولي الأمر
 function getParentCode(student) {
   const value =
     student.parent_code ??
@@ -461,7 +462,7 @@ async function loadStudents() {
         " — الهاتف: " + (student.phone || "غير محدد");
       item.appendChild(details);
 
-      // عرض كود ولي الأمر بشكل واضح
+      // عرض كود ولي الأمر
       const codeBox = document.createElement("div");
       codeBox.className = "parent-code";
 
@@ -491,6 +492,7 @@ async function loadStudents() {
 
       item.appendChild(codeBox);
 
+      // زر تعديل الطالب
       const editButton = document.createElement("button");
       editButton.type = "button";
       editButton.className = "editButton";
@@ -512,6 +514,60 @@ async function loadStudents() {
       });
 
       item.appendChild(editButton);
+
+      // زر حذف الطالب
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "deleteButton";
+      deleteButton.textContent = "حذف الطالب";
+
+      deleteButton.addEventListener("click", async () => {
+        const confirmed = confirm(
+          "تحذير: هل أنت متأكد من حذف الطالب؟\n\n" +
+          "اسم الطالب: " + (student.student_name || "") +
+          "\n\nسيتم حذف جميع تبليغاته المرتبطة به أيضاً.\n" +
+          "لا يمكن التراجع عن هذا الإجراء."
+        );
+
+        if (!confirmed) return;
+
+        deleteButton.disabled = true;
+        editButton.disabled = true;
+        deleteButton.textContent = "جارٍ الحذف...";
+
+        try {
+          await apiRequest(
+            "/students/" + encodeURIComponent(student.id),
+            "DELETE"
+          );
+
+          if (String(editingId) === String(student.id)) {
+            studentForm.reset();
+            editingId = null;
+            saveStudent.textContent = "إضافة الطالب";
+            cancelEdit.classList.add("hidden");
+          }
+
+          await loadStudents();
+
+          studentMessage.textContent =
+            "تم حذف الطالب وتبليغاته المرتبطة به بنجاح.";
+
+          alert("تم حذف الطالب بنجاح.");
+
+        } catch (error) {
+          deleteButton.disabled = false;
+          editButton.disabled = false;
+          deleteButton.textContent = "حذف الطالب";
+
+          alert("تعذر حذف الطالب: " + error.message);
+          studentMessage.textContent =
+            "تعذر حذف الطالب: " + error.message;
+        }
+      });
+
+      item.appendChild(deleteButton);
+
       studentsList.appendChild(item);
     });
 
