@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -140,10 +139,21 @@ button:disabled { opacity: .6; }
   <form id="studentForm">
     <input id="studentName"
       placeholder="اسم الطالب" required>
+
     <input id="parentName"
       placeholder="اسم ولي الأمر">
+
     <input id="studentPhone"
       placeholder="رقم الهاتف">
+
+    <input id="studentDepartment"
+      placeholder="القسم">
+
+    <input id="studentStage"
+      placeholder="المرحلة">
+
+    <input id="studentSection"
+      placeholder="الشعبة">
 
     <button id="saveStudent" type="submit">
       إضافة الطالب
@@ -296,7 +306,7 @@ async function apiRequest(path, method = "GET", body = null) {
   return result;
 }
 
-// استخراج قائمة الطلاب من صيغ الاستجابة المختلفة
+// استخراج قائمة الطلاب
 function extractStudents(result) {
   if (Array.isArray(result)) return result;
 
@@ -414,7 +424,7 @@ loginForm.addEventListener("submit", async (event) => {
   }
 });
 
-// تحميل الطلبة وعرض كود ولي الأمر
+// تحميل الطلبة وعرض بياناتهم
 async function loadStudents() {
   try {
     studentMessage.textContent = "جارٍ تحميل الطلاب...";
@@ -459,7 +469,11 @@ async function loadStudents() {
       const details = document.createElement("p");
       details.textContent =
         "ولي الأمر: " + (student.parent_name || "غير محدد") +
-        " — الهاتف: " + (student.phone || "غير محدد");
+        " — الهاتف: " + (student.phone || "غير محدد") +
+        "\nالقسم: " + (student.department || "غير محدد") +
+        " — المرحلة: " + (student.stage || "غير محدد") +
+        " — الشعبة: " + (student.section || "غير محدد");
+
       item.appendChild(details);
 
       // عرض كود ولي الأمر
@@ -504,6 +518,10 @@ async function loadStudents() {
         $("studentName").value = student.student_name || "";
         $("parentName").value = student.parent_name || "";
         $("studentPhone").value = student.phone || "";
+
+        $("studentDepartment").value = student.department || "";
+        $("studentStage").value = student.stage || "";
+        $("studentSection").value = student.section || "";
 
         saveStudent.textContent = "حفظ التعديل";
         cancelEdit.classList.remove("hidden");
@@ -587,7 +605,10 @@ studentForm.addEventListener("submit", async (event) => {
   const studentData = {
     student_name: $("studentName").value.trim(),
     parent_name: $("parentName").value.trim(),
-    phone: $("studentPhone").value.trim()
+    phone: $("studentPhone").value.trim(),
+    department: $("studentDepartment").value.trim(),
+    stage: $("studentStage").value.trim(),
+    section: $("studentSection").value.trim()
   };
 
   if (!studentData.student_name) {
