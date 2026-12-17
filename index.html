@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>بوابة أولياء الأمور</title>
+
 <style>
 body{font-family:Arial,sans-serif;background:#f1f4f8;margin:0;padding:15px;text-align:center;color:#263238}
 header{background:#174b70;color:white;padding:22px;border-radius:12px;margin-bottom:20px}
@@ -17,12 +18,15 @@ button:disabled{opacity:.6}
 .secondary{background:#687783}
 .notice{text-align:right;background:#f7f9fb;border:1px solid #ddd;padding:13px;border-radius:8px;margin:10px 0}
 .notice small{color:#687783}
-#message{color:#b3261e;white-space:pre-wrap}
 .hidden{display:none}
+#message{color:#b3261e;white-space:pre-wrap}
+#pushMessage{white-space:pre-wrap;color:#176b50;font-size:14px}
 </style>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 </head>
+
 <body>
 <header>
 <h2>بوابة أولياء الأمور</h2>
@@ -44,6 +48,16 @@ button:disabled{opacity:.6}
 <h3>بيانات الطالب</h3>
 <p>اسم الطالب: <strong id="studentName"></strong></p>
 <p>اسم ولي الأمر: <strong id="parentName"></strong></p>
+
+<hr>
+
+<h3>إشعارات الهاتف</h3>
+<p>اضغط الزر لتفعيل وصول إشعارات التبليغات إلى هاتفك.</p>
+<button id="enablePushBtn" type="button">تفعيل إشعارات الهاتف</button>
+<p id="pushMessage"></p>
+
+<hr>
+
 <button id="refreshBtn" type="button">تحديث التبليغات</button>
 <h3>التبليغات المدرسية</h3>
 <div id="notifications">جارٍ تحميل التبليغات...</div>
@@ -55,13 +69,28 @@ button:disabled{opacity:.6}
 const API = "https://hurriya-parents-api.adilhade20.workers.dev/";
 const STORAGE_KEY = "hurriya_parent_session";
 
+const firebaseConfig = {
+  apiKey: "AIzaSyBjXJf6wKPFCe51nQ9VS1lX6xlSPGfnbkI",
+  authDomain: "hurriya-parents.firebaseapp.com",
+  projectId: "hurriya-parents",
+  messagingSenderId: "892114702898",
+  appId: "1:892114702898:web:d6f5ab4067b0c58055e22b"
+};
+
+const VAPID_KEY = "BL1916OuZH0ChfOcrCwm_4dARMNkRnuZI1NcP6Y1TDItxpoP_su-oTcMAFcEQIMaVZNhLG9UfsvxdGTCprat-qM";
+
 const $ = id => document.getElementById(id);
 
 let token = "";
 let student = null;
+let messaging = null;
 
 function showMessage(message) {
   $("message").textContent = message;
+}
+
+function showPushMessage(message) {
+  $("pushMessage").textContent = message;
 }
 
 function showLogin() {
@@ -98,6 +127,89 @@ async function apiRequest(path, options = {}) {
   }
 
   return data;
+}
+
+async function initializeMessaging() {
+  if (!("serviceWorker" in navigator)) {
+    throw new Error("المتصفح لا يدعم خدمة الإشعارات");
+  }
+
+  if (!("Notification" in window)) {
+    throw new Error("هذا المتصفح لا يدعم الإشعارات");
+  }
+
+  const supported = await firebase.messaging.isSupported();
+
+  if (!supported) {
+    throw new Error("خدمة Firebase للإشعارات غير مدعومة في هذا المتصفح");
+  }
+
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+
+  if (!messaging) {
+    messaging = firebase.messaging();
+
+    messaging.onMessage(payload => {
+      const title = payload.notification?.title || "إعدادية الحرية المهنية";
+      const body = payload.notification?.body || "لديك تبليغ مدرسي جديد";
+
+      if (Notification.permission === "granted") {
+        new Notification(title, {
+          body: body,
+          icon: "./favicon.ico"
+        });
+      }
+
+      loadNotifications();
+    });
+  }
+
+  const registration = await navigator.serviceWorker.register(
+    "./firebase-messaging-sw.js"
+  );
+
+  return registration;
+}
+
+async function enablePushNotifications() {
+  $("enablePushBtn").disabled = true;
+  showPushMessage("جارٍ تفعيل إشعارات الهاتف...");
+
+  try {
+    if (!token || !student) {
+      throw new Error("يرجى تسجيل الدخول أولاً");
+    }
+
+    const permission = await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      throw new Error("لم يتم السماح بالإشعارات. يرجى السماح بها من إعدادات المتصفح.");
+    }
+
+    const registration = await initializeMessaging();
+
+    const deviceToken = await messaging.getToken({
+      vapidKey: VAPID_KEY,
+      serviceWorkerRegistration: registration
+    });
+
+    if (!deviceToken) {
+      throw new Error("لم يتم الحصول على رمز إشعارات الهاتف");
+    }
+
+    await apiRequest("parent/device-token", {
+      method: "POST",
+      body: JSON.stringify({token: deviceToken})
+    });
+
+    showPushMessage("تم تفعيل إشعارات الهاتف بنجاح. ستصلك إشعارات التبليغات عند إرسالها من الإدارة.");
+  } catch (error) {
+    showPushMessage("تعذر تفعيل الإشعارات: " + error.message);
+  } finally {
+    $("enablePushBtn").disabled = false;
+  }
 }
 
 async function loadNotifications() {
@@ -211,12 +323,13 @@ function logout() {
   $("loginForm").reset();
   $("notifications").textContent = "";
   showMessage("");
+  showPushMessage("");
   showLogin();
 }
 
 $("logoutBtn").addEventListener("click", logout);
-
 $("refreshBtn").addEventListener("click", loadNotifications);
+$("enablePushBtn").addEventListener("click", enablePushNotifications);
 
 async function restoreSession() {
   try {
@@ -226,7 +339,6 @@ async function restoreSession() {
 
     token = saved.token;
 
-    // نتحقق من الجلسة لدى الخادم قبل عرض بيانات الطالب
     const data = await apiRequest("parent/notifications");
 
     student = saved.student;
@@ -257,6 +369,7 @@ async function restoreSession() {
         if (!item.read_at) {
           const button = document.createElement("button");
           button.textContent = "تأكيد قراءة التبليغ";
+
           button.onclick = async () => {
             button.disabled = true;
             try {
@@ -270,6 +383,7 @@ async function restoreSession() {
               button.disabled = false;
             }
           };
+
           box.appendChild(button);
         }
 
