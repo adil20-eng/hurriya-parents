@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بوابة أولياء الأمور</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f1f4f8;margin:0;padding:15px;text-align:center;color:#263238}
+header{background:#174b70;color:white;padding:22px;border-radius:12px;margin-bottom:20px}
+main{max-width:500px;margin:auto}
+.box{background:white;padding:20px;border-radius:12px;margin:15px 0;box-shadow:0 2px 8px #0001}
+input,button{width:100%;box-sizing:border-box;padding:13px;margin:8px 0;border-radius:8px;font-size:16px}
+input{border:1px solid #ccc}
+button{border:0;background:#176b9b;color:white;cursor:pointer}
+button:disabled{opacity:.6}
+.secondary{background:#687783}
+.notice{text-align:right;background:#f7f9fb;border:1px solid #ddd;padding:13px;border-radius:8px;margin:10px 0}
+.notice small{color:#687783}
+#message{color:#b3261e;white-space:pre-wrap}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h2>بوابة أولياء الأمور</h2>
+<div>إعدادية الحرية المهنية</div>
+</header>
+
+<main>
+<section class="box" id="loginBox">
+<h3>تسجيل دخول ولي الأمر</h3>
+<p>يرجى إدخال كود ولي الأمر المستلم من إدارة المدرسة</p>
+<form id="loginForm">
+<input id="parentCode" type="text" placeholder="أدخل كود ولي الأمر" required>
+<button id="loginBtn" type="submit">تسجيل الدخول</button>
+</form>
+<p id="message"></p>
+</section>
+
+<section class="box hidden" id="studentBox">
+<h3>بيانات الطالب</h3>
+<p>اسم الطالب: <strong id="studentName"></strong></p>
+<p>اسم ولي الأمر: <strong id="parentName"></strong></p>
+<button id="refreshBtn" type="button">تحديث التبليغات</button>
+<h3>التبليغات المدرسية</h3>
+<div id="notifications">جارٍ تحميل التبليغات...</div>
+<button id="logoutBtn" class="secondary" type="button">تسجيل الخروج</button>
+</section>
+</main>
+
+<script>
+const API = "https://hurriya-parents-api.adilhade20.workers.dev/";
+const STORAGE_KEY = "hurriya_parent_session";
+
+const $ = id => document.getElementById(id);
+
+let token = "";
+let student = null;
+
+function showMessage(message) {
+  $("message").textContent = message;
+}
+
+function showLogin() {
+  $("loginBox").classList.remove("hidden");
+  $("studentBox").classList.add("hidden");
+}
+
+function showStudent() {
+  $("loginBox").classList.add("hidden");
+  $("studentBox").classList.remove("hidden");
+  $("studentName").textContent = student.student_name || "";
+  $("parentName").textContent = student.parent_name || "";
+}
+
+async function apiRequest(path, options = {}) {
+  const response = await fetch(API + path, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? {"Authorization": "Bearer " + token} : {}),
+      ...(options.headers || {})
+    }
+  });
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("تعذر قراءة استجابة الخادم");
+  }
+
+  if (!response.ok) {
+    throw new Error(data.error || "حدث خطأ أثناء الاتصال");
+  }
+
+  return data;
+}
+
+async function loadNotifications() {
+  $("notifications").textContent = "جارٍ تحميل التبليغات...";
+
+  try {
+    const data = await apiRequest("parent/notifications");
+
+    $("notifications").innerHTML = "";
+
+    const items = data.notifications || [];
+
+    if (items.length === 0) {
+      $("notifications").textContent = "لا توجد تبليغات حالياً";
+      return;
+    }
+
+    items.forEach(item => {
+      const box = document.createElement("div");
+      box.className = "notice";
+
+      const message = document.createElement("p");
+      message.textContent = item.message || "";
+
+      const date = document.createElement("small");
+      date.textContent = item.created_at || "";
+
+      const status = document.createElement("p");
+      status.textContent = item.read_at ? "تمت قراءة التبليغ" : "غير مقروء";
+
+      box.append(message, date, status);
+
+      if (!item.read_at) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "تأكيد قراءة التبليغ";
+
+        button.onclick = async () => {
+          button.disabled = true;
+          try {
+            await apiRequest(
+              "parent/notifications/" + encodeURIComponent(item.id) + "/read",
+              {method: "PUT"}
+            );
+            await loadNotifications();
+          } catch (error) {
+            alert(error.message);
+            button.disabled = false;
+          }
+        };
+
+        box.appendChild(button);
+      }
+
+      $("notifications").appendChild(box);
+    });
+  } catch (error) {
+    $("notifications").textContent = error.message;
+    if (error.message.includes("جلسة الدخول")) {
+      logout();
+    }
+  }
+}
+
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const parentCode = $("parentCode").value.trim();
+
+  if (!parentCode) {
+    showMessage("يرجى إدخال كود ولي الأمر");
+    return;
+  }
+
+  $("loginBtn").disabled = true;
+  showMessage("جارٍ التحقق من الكود...");
+
+  try {
+    const data = await apiRequest("parent/login", {
+      method: "POST",
+      body: JSON.stringify({parent_code: parentCode})
+    });
+
+    if (!data.success || !data.token || !data.student) {
+      throw new Error("لم تكتمل عملية تسجيل الدخول");
+    }
+
+    token = data.token;
+    student = data.student;
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      token,
+      student
+    }));
+
+    showMessage("");
+    showStudent();
+    await loadNotifications();
+
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    $("loginBtn").disabled = false;
+  }
+});
+
+function logout() {
+  token = "";
+  student = null;
+  localStorage.removeItem(STORAGE_KEY);
+  $("loginForm").reset();
+  $("notifications").textContent = "";
+  showMessage("");
+  showLogin();
+}
+
+$("logoutBtn").addEventListener("click", logout);
+
+$("refreshBtn").addEventListener("click", loadNotifications);
+
+async function restoreSession() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+
+    if (!saved || !saved.token || !saved.student) return;
+
+    token = saved.token;
+
+    // نتحقق من الجلسة لدى الخادم قبل عرض بيانات الطالب
+    const data = await apiRequest("parent/notifications");
+
+    student = saved.student;
+    showStudent();
+
+    $("notifications").innerHTML = "";
+
+    const items = data.notifications || [];
+
+    if (items.length === 0) {
+      $("notifications").textContent = "لا توجد تبليغات حالياً";
+    } else {
+      items.forEach(item => {
+        const box = document.createElement("div");
+        box.className = "notice";
+
+        const message = document.createElement("p");
+        message.textContent = item.message || "";
+
+        const date = document.createElement("small");
+        date.textContent = item.created_at || "";
+
+        const status = document.createElement("p");
+        status.textContent = item.read_at ? "تمت قراءة التبليغ" : "غير مقروء";
+
+        box.append(message, date, status);
+
+        if (!item.read_at) {
+          const button = document.createElement("button");
+          button.textContent = "تأكيد قراءة التبليغ";
+          button.onclick = async () => {
+            button.disabled = true;
+            try {
+              await apiRequest(
+                "parent/notifications/" + encodeURIComponent(item.id) + "/read",
+                {method: "PUT"}
+              );
+              await loadNotifications();
+            } catch (error) {
+              alert(error.message);
+              button.disabled = false;
+            }
+          };
+          box.appendChild(button);
+        }
+
+        $("notifications").appendChild(box);
+      });
+    }
+  } catch (error) {
+    logout();
+  }
+}
+
+restoreSession();
+</script>
+</body>
+</html>
