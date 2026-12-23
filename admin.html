@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -56,7 +57,77 @@ $("cancelEdit").onclick=()=>{resetStudentForm();$("studentMessage").textContent=
 let xlsxLoading=null;async function ensureXLSX(){if(window.XLSX)return window.XLSX;if(!xlsxLoading)xlsxLoading=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.onload=()=>resolve(window.XLSX);s.onerror=()=>reject(Error("تعذر تحميل مكتبة Excel. تحقق من اتصال الإنترنت."));document.head.append(s)});return xlsxLoading}
 $("importButton").onclick=()=>$("excelFile").click();$("excelFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const XLSX=await ensureXLSX(),data=await file.arrayBuffer(),wb=XLSX.read(data,{type:"array"}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});if(!rows.length)throw Error("الملف لا يحتوي على بيانات.");if(rows.length>500)throw Error("الحد الأقصى للاستيراد هو 500 طالب في المرة الواحدة.");const get=(r,names)=>{for(const n of names){const key=Object.keys(r).find(k=>String(k).trim().toLowerCase()===n.toLowerCase());if(key!==undefined)return String(r[key]??"").trim()}return ""};const students=rows.map((r,i)=>({student_number:get(r,["الرقم المدرسي","رقم الطالب","student_number","student number","رقم مدرسي"]),student_name:get(r,["اسم الطالب","الاسم","student_name","student name","name"]),parent_name:get(r,["اسم ولي الأمر","ولي الأمر","parent_name","parent name"]),phone:get(r,["رقم الهاتف","الهاتف","phone","student_phone"]),department:get(r,["القسم","department"]),stage:get(r,["المرحلة","stage"]),section:get(r,["الشعبة","section"])}));const seen=new Set(students.map(s=>s.student_number).filter(Boolean));for(let i=0;i<students.length;i++){const s=students[i];if(!s.student_name)throw Error(`الصف ${i+2}: اسم الطالب مطلوب.`);if(!s.student_number){s.student_number=nextStudentNumber(seen);seen.add(s.student_number)}else if(students.slice(0,i).some(x=>x.student_number===s.student_number))throw Error(`الرقم المدرسي ${s.student_number} مكرر داخل الملف.`)}if(!confirm(`سيتم إرسال ${students.length} سجل. سيُحدّث الطالب الموجود عند تطابق الرقم المدرسي، وتُضاف الأرقام الجديدة. متابعة؟`))return;$("studentMessage").textContent="جارٍ استيراد البيانات...";const result=await apiRequest("/students/import","POST",{students});await loadStudents();alert(result.message||`اكتمل الاستيراد. المضاف: ${result.added??"-"}، المحدّث: ${result.updated??"-"}`)}catch(err){alert("تعذر استيراد الملف: "+err.message);$("studentMessage").textContent="تعذر الاستيراد: "+err.message}finally{e.target.value=""}};
 $("exportButton").onclick=async()=>{try{const XLSX=await ensureXLSX(),rows=currentStudents.map(s=>({"الرقم المدرسي":s.student_number||"","اسم الطالب":s.student_name||"","اسم ولي الأمر":s.parent_name||"","رقم الهاتف":s.phone||"","القسم":s.department||"","المرحلة":s.stage||"","الشعبة":s.section||""})),ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"الطلبة");XLSX.writeFile(wb,"طلبة_إعدادية_الحرية_المهنية.xlsx")}catch(e){alert("تعذر تصدير Excel: "+e.message)}};
-$("notificationForm").addEventListener("submit",async e=>{e.preventDefault();const selected=$("notificationStudent").value,text=$("notificationText").value.trim();if(!selected||!text)return alert("يرجى اختيار الطالب وكتابة التبليغ.");const all=selected==="all";if(all&&!confirm("سيتم إرسال التبليغ إلى جميع الطلبة. هل أنت متأكد؟"))return;$("sendNotification").disabled=true;$("noticeMessage").textContent="جارٍ إرسال التبليغ...";try{const result=await apiRequest("/notifications","POST",all?{all:true,message:text}:{student_id:Number(selected),message:text});$("notificationForm").reset();$("noticeMessage").textContent=result.message||"تم إرسال التبليغ بنجاح.";await loadNotifications();alert(all?`تم إرسال التبليغ الجماعي. العدد: ${result.count??0}`:"تم إرسال التبليغ بنجاح.")}catch(err){$("noticeMessage").textContent="تعذر إرسال التبليغ: "+err.message;alert(err.message)}finally{$("sendNotification").disabled=false}});
+
+// إرسال التبليغ وعرض تفاصيل نتيجة إشعار الهاتف.
+$("notificationForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const selected=$("notificationStudent").value;
+ const text=$("notificationText").value.trim();
+ if(!selected||!text)return alert("يرجى اختيار الطالب وكتابة التبليغ.");
+ const all=selected==="all";
+ if(all&&!confirm("سيتم إرسال التبليغ إلى جميع الطلبة. هل أنت متأكد؟"))return;
+
+ $("sendNotification").disabled=true;
+ $("noticeMessage").textContent="جارٍ إرسال التبليغ...";
+
+ try{
+  const result=await apiRequest(
+   "/notifications",
+   "POST",
+   all?{all:true,message:text}:{student_id:Number(selected),message:text}
+  );
+
+  $("notificationForm").reset();
+  await loadNotifications();
+
+  const details=[];
+  details.push(result.message||"تم حفظ التبليغ بنجاح.");
+
+  if(result.count!==undefined){
+   details.push("عدد التبليغات: "+result.count);
+  }
+
+  if(result.push_attempted!==undefined){
+   details.push("عدد الأجهزة التي جرت محاولة الإرسال إليها: "+result.push_attempted);
+  }
+
+  if(result.push_sent!==undefined){
+   details.push("عدد الإشعارات التي قبلتها خدمة Firebase: "+result.push_sent);
+  }
+
+  if(result.push_error){
+   details.push("سبب تعذر الإرسال: "+result.push_error);
+  }
+
+  if(Array.isArray(result.push_failures)&&result.push_failures.length){
+   details.push("تفاصيل أخطاء الإرسال:");
+   result.push_failures.forEach((failure,index)=>{
+    details.push((index+1)+". "+String(failure));
+   });
+  }
+
+  if(result.push_attempted===0&&!result.push_error&&
+     result.push_sent===undefined){
+   details.push("لم يرجع الخادم تفاصيل إرسال إشعار الهاتف.");
+  }
+
+  if(result.push_attempted>0&&result.push_sent===0&&
+     !result.push_error&&
+     (!Array.isArray(result.push_failures)||!result.push_failures.length)){
+   details.push("لم يقبل Firebase أي طلب إرسال، ولم يوضح الخادم سبباً.");
+  }
+
+  $("noticeMessage").textContent=details.join("\n");
+  alert(details.join("\n"));
+
+ }catch(err){
+  $("noticeMessage").textContent="تعذر إرسال التبليغ: "+err.message;
+  alert(err.message);
+ }finally{
+  $("sendNotification").disabled=false;
+ }
+});
+
 function updateNotificationStats(a){const read=a.filter(n=>n.read_at).length;$("totalNotifications").textContent=a.length;$("readNotifications").textContent=read;$("unreadNotifications").textContent=a.length-read}
 async function loadNotifications(){try{$("noticeMessage").textContent="جارٍ تحميل التبليغات...";const r=await apiRequest("/notifications"),a=Array.isArray(r)?r:(r.notifications||r.results||[]);$("notificationsList").replaceChildren();updateNotificationStats(a);if(!a.length)$("notificationsList").textContent="لا توجد تبليغات مسجلة حالياً.";a.forEach(n=>{const item=document.createElement("div");item.className="notice";const h=document.createElement("strong");h.textContent="الطالب: "+(n.student_name||"غير معروف");const p=document.createElement("p");p.textContent=n.message||"";const d=document.createElement("small");d.textContent="تاريخ الإرسال: "+(n.created_at||"غير محدد");const st=document.createElement("p");st.textContent=n.read_at?"الحالة: تمت القراءة":"الحالة: لم تتم القراءة بعد";item.append(h,p,d,st);$("notificationsList").append(item)});$("noticeMessage").textContent="تم تحميل سجل التبليغات."}catch(e){$("noticeMessage").textContent="تعذر تحميل التبليغات: "+e.message}}
 $("refreshNotifications").onclick=loadNotifications;$("logoutButton").onclick=async()=>{await signOut(auth);$("loginForm").reset();$("loginForm").classList.remove("hidden");$("dashboard").classList.add("hidden");$("studentsPanel").classList.add("hidden");$("notificationsPanel").classList.add("hidden");$("studentsList").replaceChildren();$("notificationsList").replaceChildren();currentStudents=[];["totalNotifications","readNotifications","unreadNotifications"].forEach(id=>$(id).textContent="0");$("message").textContent="تم تسجيل الخروج."};
