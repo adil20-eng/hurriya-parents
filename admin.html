@@ -119,6 +119,35 @@ button:disabled{opacity:.6}
 <div id="notificationsList"></div>
 </div>
 
+  <div class="box hidden" id="announcementsPanel">
+  <h2>إدارة إعلانات المدرسة</h2>
+
+  <form id="announcementForm">
+    <input
+      id="announcementTitle"
+      placeholder="عنوان الإعلان"
+      required
+    >
+
+    <textarea
+      id="announcementContent"
+      placeholder="اكتب تفاصيل الإعلان هنا..."
+      required
+    ></textarea>
+
+    <button id="publishAnnouncement" type="submit">
+      نشر الإعلان
+    </button>
+  </form>
+
+  <p id="announcementMessage">إعلانات المدرسة</p>
+
+  <button id="refreshAnnouncements" type="button">
+    تحديث الإعلانات
+  </button>
+
+  <div id="announcementsList"></div>
+</div>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
@@ -385,6 +414,7 @@ $("loginButton").disabled=true;
 $("message").textContent="جارٍ التحقق من الحساب...";
 $("studentsPanel").classList.add("hidden");
 $("notificationsPanel").classList.add("hidden");
+$("announcementsPanel").classList.add("hidden");
 
 try{
 const result=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
@@ -407,12 +437,15 @@ $("loginForm").classList.add("hidden");
 $("dashboard").classList.remove("hidden");
 $("studentsPanel").classList.remove("hidden");
 $("notificationsPanel").classList.remove("hidden");
+$("announcementsPanel").classList.remove("hidden");
+
 $("welcome").textContent="مرحباً بك: "+result.user.email;
 $("role").textContent=data.role==="manager"?"الصلاحية: مدير النظام":"الصلاحية: موظف";
 $("message").textContent=data.message||"تم تسجيل الدخول بنجاح.";
 
 await loadStudents();
 await loadNotifications();
+await loadAnnouncements();
 
 }catch(e){
 console.error(e);
@@ -421,7 +454,6 @@ $("message").textContent=e.message;
 $("loginButton").disabled=false;
 }
 });
-
 $("studentForm").addEventListener("submit",async e=>{
 e.preventDefault();
 
@@ -728,6 +760,102 @@ $("noticeMessage").textContent="تعذر تحميل التبليغات: "+e.mess
 
 $("refreshNotifications").onclick=loadNotifications;
 
+  
+// تحميل إعلانات المدرسة
+async function loadAnnouncements(){
+  try {
+    $("announcementMessage").textContent = "جارٍ تحميل الإعلانات...";
+    const result = await apiRequest("/announcements");
+    const announcements = result.announcements || [];
+    const list = $("announcementsList");
+    list.replaceChildren();
+
+    if (!announcements.length) {
+      list.textContent = "لا توجد إعلانات منشورة حالياً.";
+    }
+
+    announcements.forEach(a => {
+      const item = document.createElement("div");
+      item.className = "notice";
+
+      const title = document.createElement("strong");
+      title.textContent = a.title || "";
+
+      const content = document.createElement("p");
+      content.textContent = a.content || "";
+
+      const date = document.createElement("small");
+      date.textContent = "تاريخ النشر: " + (a.created_at || "");
+
+      const del = document.createElement("button");
+      del.className = "deleteButton";
+      del.type = "button";
+      del.textContent = "حذف الإعلان";
+
+      del.onclick = async () => {
+        if (!confirm("هل تريد حذف هذا الإعلان؟")) return;
+        del.disabled = true;
+
+        try {
+          const r = await apiRequest(
+            "/announcements/" + encodeURIComponent(a.id),
+            "DELETE"
+          );
+          await loadAnnouncements();
+          alert(r.message || "تم حذف الإعلان.");
+        } catch (e) {
+          del.disabled = false;
+          alert("تعذر حذف الإعلان: " + e.message);
+        }
+      };
+
+      item.append(title, content, date, del);
+      list.append(item);
+    });
+
+    $("announcementMessage").textContent = "تم تحميل الإعلانات.";
+  } catch (e) {
+    $("announcementMessage").textContent =
+      "تعذر تحميل الإعلانات: " + e.message;
+  }
+}
+
+// نشر إعلان جديد
+$("announcementForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const title = $("announcementTitle").value.trim();
+  const content = $("announcementContent").value.trim();
+
+  if (!title || !content) {
+    return alert("يرجى إدخال عنوان الإعلان ومحتواه.");
+  }
+
+  $("publishAnnouncement").disabled = true;
+  $("announcementMessage").textContent = "جارٍ نشر الإعلان...";
+
+  try {
+    const result = await apiRequest(
+      "/announcements",
+      "POST",
+      { title, content }
+    );
+
+    $("announcementForm").reset();
+    await loadAnnouncements();
+
+    $("announcementMessage").textContent =
+      result.message || "تم نشر الإعلان بنجاح.";
+  } catch (e) {
+    $("announcementMessage").textContent =
+      "تعذر نشر الإعلان: " + e.message;
+  } finally {
+    $("publishAnnouncement").disabled = false;
+  }
+});
+
+$("refreshAnnouncements").onclick = loadAnnouncements;
+
 $("logoutButton").onclick=async()=>{
 await signOut(auth);
 
@@ -736,11 +864,15 @@ $("loginForm").classList.remove("hidden");
 $("dashboard").classList.add("hidden");
 $("studentsPanel").classList.add("hidden");
 $("notificationsPanel").classList.add("hidden");
+$("announcementsPanel").classList.add("hidden");
 
 $("studentsList").replaceChildren();
 $("notificationsList").replaceChildren();
+$("announcementsList").replaceChildren();
+$("announcementForm").reset();
 
 currentStudents=[];
+editingId=null;
 
 ["totalNotifications","readNotifications","unreadNotifications"].forEach(id=>
 $(id).textContent="0"
@@ -748,7 +880,6 @@ $(id).textContent="0"
 
 $("message").textContent="تم تسجيل الخروج.";
 };
-
 </script>
 </body>
 </html>
