@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طلب رمز ولي الأمر</title>
+<style>
+body{font-family:Arial;background:#f1f4f8;margin:0;padding:20px;text-align:center}
+.box{background:white;max-width:450px;margin:50px auto;padding:25px;border-radius:14px;box-shadow:0 3px 15px #ccc}
+input,button{width:100%;box-sizing:border-box;padding:14px;margin:10px 0;border-radius:8px;font-size:17px}
+input{border:1px solid #bbb}
+button{background:#1769aa;color:white;border:0;cursor:pointer}
+#result{margin-top:15px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>إعدادية الحرية المهنية</h2>
+<h3>طلب رمز ولي الأمر</h3>
+<p>أدخل الاسم الثلاثي للطالب كما هو مسجل في المدرسة.</p>
+<input id="studentName" placeholder="الاسم الثلاثي للطالب">
+<button onclick="sendRequest()">إرسال الطلب</button>
+<div id="result"></div>
+</div>
+
+<script>
+const API = "https://hurriya-parents-api.adilhade20.workers.dev";
+
+async function sendRequest(){
+  const name = document.getElementById("studentName").value.trim();
+  const result = document.getElementById("result");
+
+  if(name.length < 5){
+    result.textContent = "يرجى إدخال الاسم الثلاثي.";
+    return;
+  }
+
+  result.textContent = "جارٍ إرسال الطلب...";
+
+  try{
+    const response = await fetch(API + "/parent-code-request",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({student_name:name})
+    });
+
+    const data = await response.json();
+
+    if(!response.ok){
+      result.textContent = data.error || "تعذر إرسال الطلب.";
+      return;
+    }
+
+    sessionStorage.setItem("parentCodeRequestId",data.request_id);
+    sessionStorage.setItem("parentCodeRequestToken",data.request_token);
+
+    result.textContent =
+      "تم استلام طلبك بنجاح. احتفظ بهذه الصفحة، وسيظهر الرمز بعد مراجعة الإدارة والموافقة على الطلب.";
+  }catch(error){
+    result.textContent = "تعذر الاتصال بالخادم. حاول مرة أخرى.";
+  }
+}
+</script>
+</body>
+</html>
