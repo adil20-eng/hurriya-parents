@@ -647,6 +647,10 @@ async function restoreSession() {
 }
 
 restoreSession();
+  if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./firebase-messaging-sw.js")
+    .catch(error => console.error("Service Worker:", error));
+  }
   async function loadHomeAnnouncements() {
   const container = $("homeAnnouncements");
   if (!container) return;
