@@ -230,11 +230,9 @@ button:disabled{opacity:.6}
     </div>
 
     <section class="announcements">
-      <h2>إعلانات المدرسة</h2>
-      <p>ستظهر هنا إعلانات المدرسة وتنبيهاتها الرسمية.</p>
-      <p>يرجى متابعة البوابة للاطلاع على آخر التحديثات.</p>
+  <h2>إعلانات المدرسة</h2>
+  <div id="homeAnnouncements">جارٍ تحميل الإعلانات...</div>
     </section>
-  </section>
 
   <footer class="footer">
     إعدادية الحرية المهنية<br>
@@ -649,6 +647,49 @@ async function restoreSession() {
 }
 
 restoreSession();
+  async function loadHomeAnnouncements() {
+  const container = $("homeAnnouncements");
+  if (!container) return;
+
+  try {
+    const response = await fetch(API + "announcements");
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error("تعذر تحميل الإعلانات");
+    }
+
+    container.replaceChildren();
+
+    const items = data.announcements || [];
+
+    if (items.length === 0) {
+      container.textContent = "لا توجد إعلانات منشورة حالياً.";
+      return;
+    }
+
+    items.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "notice";
+
+      const title = document.createElement("h3");
+      title.textContent = item.title || "";
+
+      const content = document.createElement("p");
+      content.textContent = item.content || "";
+
+      const date = document.createElement("small");
+      date.textContent = item.created_at || "";
+
+      card.append(title, content, date);
+      container.appendChild(card);
+    });
+  } catch (error) {
+    container.textContent = "تعذر تحميل إعلانات المدرسة حالياً.";
+  }
+}
+
+loadHomeAnnouncements();
 </script>
 
 </body>
