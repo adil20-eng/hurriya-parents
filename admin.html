@@ -55,8 +55,7 @@ button:disabled{opacity:.6}
 
 <form id="studentForm">
 <input id="studentNumber" placeholder="يُنشأ الرقم المدرسي تلقائياً" readonly>
-<input id="studentName" placeholder="اسم الطالب" required>
-<input id="parentName" placeholder="اسم ولي الأمر">
+<input id="studentName" placeholder="الاسم الكامل للطالب وولي الأمر" required>
 <input id="studentPhone" placeholder="رقم الهاتف">
 <input id="studentDepartment" placeholder="القسم">
 <input id="studentStage" placeholder="المرحلة">
@@ -74,7 +73,7 @@ button:disabled{opacity:.6}
 <input id="excelFile" class="hidden" type="file" accept=".xlsx,.xls,.csv">
 
 <h3>البحث والتصفية</h3>
-<input id="searchStudent" placeholder="ابحث باسم الطالب أو الرقم المدرسي أو ولي الأمر">
+<input id="searchStudent" placeholder="ابحث بالاسم الكامل أو الرقم المدرسي أو الهاتف">
 
 <div class="filters">
 <select id="filterDepartment"><option value="">كل الأقسام</option></select>
@@ -119,35 +118,20 @@ button:disabled{opacity:.6}
 <div id="notificationsList"></div>
 </div>
 
-  <div class="box hidden" id="announcementsPanel">
-  <h2>إدارة إعلانات المدرسة</h2>
+<div class="box hidden" id="announcementsPanel">
+<h2>إدارة إعلانات المدرسة</h2>
 
-  <form id="announcementForm">
-    <input
-      id="announcementTitle"
-      placeholder="عنوان الإعلان"
-      required
-    >
+<form id="announcementForm">
+<input id="announcementTitle" placeholder="عنوان الإعلان" required>
+<textarea id="announcementContent" placeholder="اكتب تفاصيل الإعلان هنا..." required></textarea>
+<button id="publishAnnouncement" type="submit">نشر الإعلان</button>
+</form>
 
-    <textarea
-      id="announcementContent"
-      placeholder="اكتب تفاصيل الإعلان هنا..."
-      required
-    ></textarea>
-
-    <button id="publishAnnouncement" type="submit">
-      نشر الإعلان
-    </button>
-  </form>
-
-  <p id="announcementMessage">إعلانات المدرسة</p>
-
-  <button id="refreshAnnouncements" type="button">
-    تحديث الإعلانات
-  </button>
-
-  <div id="announcementsList"></div>
+<p id="announcementMessage">إعلانات المدرسة</p>
+<button id="refreshAnnouncements" type="button">تحديث الإعلانات</button>
+<div id="announcementsList"></div>
 </div>
+
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
@@ -190,6 +174,24 @@ return r?.students||r?.results||r?.data?.students||r?.data||[];
 
 function parentCode(s){
 return String(s.parent_code??s.parentCode??s.parent_code_value??s.code??"").trim();
+}
+
+/* دمج الاسم القديم واسم ولي الأمر دون تكرار الاسم */
+function mergeNames(studentName,parentName){
+const student=String(studentName||"").trim();
+const parent=String(parentName||"").trim();
+
+if(!student)return parent;
+if(!parent)return student;
+
+if(student===parent||student.endsWith(" "+parent))return student;
+
+return student+" "+parent;
+}
+
+/* الاسم الكامل للسجلات القديمة والجديدة */
+function fullStudentName(s){
+return mergeNames(s.student_name,s.parent_name);
 }
 
 // إنشاء رقم داخلي متسلسل يبدأ من 2026001 مع تجنب الأرقام المستخدمة.
@@ -277,7 +279,7 @@ const st=$("filterStage").value;
 const se=$("filterSection").value;
 
 return currentStudents.filter(s=>
-(!q||[s.student_name,s.student_number,s.parent_name,s.phone].some(v=>String(v||"").toLowerCase().includes(q)))&&
+(!q||[fullStudentName(s),s.student_number,s.phone].some(v=>String(v||"").toLowerCase().includes(q)))&&
 (!d||s.department===d)&&
 (!st||s.stage===st)&&
 (!se||s.section===se)
@@ -300,7 +302,7 @@ fillFilter("filterSection","section","كل الشعب");
 const sel=$("notificationStudent"),selected=sel.value;
 sel.replaceChildren(new Option("اختر الطالب",""),new Option("جميع الطلبة","all"));
 
-currentStudents.forEach(s=>sel.add(new Option(s.student_name||"طالب",s.id)));
+currentStudents.forEach(s=>sel.add(new Option(fullStudentName(s)||"طالب",s.id)));
 if([...sel.options].some(o=>o.value===selected))sel.value=selected;
 
 renderStudents();
@@ -325,12 +327,12 @@ const item=document.createElement("div");
 item.className="student";
 
 const h=document.createElement("strong");
-h.textContent=s.student_name||"اسم غير محدد";
+h.textContent=fullStudentName(s)||"اسم غير محدد";
 item.append(h);
 
 const p=document.createElement("p");
 p.textContent=`الرقم المدرسي: ${s.student_number||"غير محدد"}
-ولي الأمر: ${s.parent_name||"غير محدد"} — الهاتف: ${s.phone||"غير محدد"}
+الهاتف: ${s.phone||"غير محدد"}
 القسم: ${s.department||"غير محدد"} — المرحلة: ${s.stage||"غير محدد"} — الشعبة: ${s.section||"غير محدد"}`;
 item.append(p);
 
@@ -364,8 +366,7 @@ edit.textContent="تعديل بيانات الطالب";
 edit.onclick=()=>{
 editingId=s.id;
 $("studentNumber").value=s.student_number||"";
-$("studentName").value=s.student_name||"";
-$("parentName").value=s.parent_name||"";
+$("studentName").value=fullStudentName(s);
 $("studentPhone").value=s.phone||"";
 $("studentDepartment").value=s.department||"";
 $("studentStage").value=s.stage||"";
@@ -382,7 +383,7 @@ del.className="deleteButton";
 del.textContent="حذف الطالب";
 
 del.onclick=async()=>{
-if(!confirm(`هل أنت متأكد من حذف الطالب ${s.student_name}؟ سيتم حذف تبليغاته المرتبطة به.`))return;
+if(!confirm(`هل أنت متأكد من حذف الطالب ${fullStudentName(s)}؟ سيتم حذف تبليغاته المرتبطة به.`))return;
 del.disabled=true;
 try{
 await apiRequest("/students/"+encodeURIComponent(s.id),"DELETE");
@@ -454,20 +455,21 @@ $("message").textContent=e.message;
 $("loginButton").disabled=false;
 }
 });
+
 $("studentForm").addEventListener("submit",async e=>{
 e.preventDefault();
 
 const data={
 student_number:editingId!==null?$("studentNumber").value.trim():($("studentNumber").value.trim()||nextStudentNumber()),
 student_name:$("studentName").value.trim(),
-parent_name:$("parentName").value.trim(),
+parent_name:"",
 phone:$("studentPhone").value.trim(),
 department:$("studentDepartment").value.trim(),
 stage:$("studentStage").value.trim(),
 section:$("studentSection").value.trim()
 };
 
-if(!data.student_number||!data.student_name)return alert("يرجى إدخال اسم الطالب.");
+if(!data.student_number||!data.student_name)return alert("يرجى إدخال الاسم الكامل.");
 
 const duplicate=currentStudents.find(s=>
 String(s.student_number||"")===data.student_number&&String(s.id)!==String(editingId)
@@ -545,21 +547,40 @@ if(key!==undefined)return String(r[key]??"").trim();
 return "";
 };
 
-const students=rows.map((r,i)=>({
+const students=rows.map(r=>{
+const studentName=get(r,[
+"الاسم الكامل",
+"اسم الطالب وولي الأمر",
+"اسم الطالب",
+"الاسم",
+"student_name",
+"student name",
+"name"
+]);
+
+const parentName=get(r,[
+"اسم ولي الأمر",
+"ولي الأمر",
+"parent_name",
+"parent name"
+]);
+
+return {
 student_number:get(r,["الرقم المدرسي","رقم الطالب","student_number","student number","رقم مدرسي"]),
-student_name:get(r,["اسم الطالب","الاسم","student_name","student name","name"]),
-parent_name:get(r,["اسم ولي الأمر","ولي الأمر","parent_name","parent name"]),
+student_name:mergeNames(studentName,parentName),
+parent_name:"",
 phone:get(r,["رقم الهاتف","الهاتف","phone","student_phone"]),
 department:get(r,["القسم","department"]),
 stage:get(r,["المرحلة","stage"]),
 section:get(r,["الشعبة","section"])
-}));
+};
+});
 
 const seen=new Set(students.map(s=>s.student_number).filter(Boolean));
 
 for(let i=0;i<students.length;i++){
 const s=students[i];
-if(!s.student_name)throw Error(`الصف ${i+2}: اسم الطالب مطلوب.`);
+if(!s.student_name)throw Error(`الصف ${i+2}: الاسم الكامل مطلوب.`);
 if(!s.student_number){
 s.student_number=nextStudentNumber(seen);
 seen.add(s.student_number);
@@ -591,8 +612,7 @@ const XLSX=await ensureXLSX();
 
 const rows=currentStudents.map(s=>({
 "الرقم المدرسي":s.student_number||"",
-"اسم الطالب":s.student_name||"",
-"اسم ولي الأمر":s.parent_name||"",
+"الاسم الكامل":fullStudentName(s),
 "رقم الهاتف":s.phone||"",
 "القسم":s.department||"",
 "المرحلة":s.stage||"",
@@ -721,7 +741,6 @@ st.textContent=n.read_at
 ?"الحالة: تمت القراءة"
 :"الحالة: لم تتم القراءة بعد";
 
-// زر حذف التبليغ المحدد فقط.
 const del=document.createElement("button");
 del.className="deleteButton";
 del.type="button";
@@ -760,101 +779,97 @@ $("noticeMessage").textContent="تعذر تحميل التبليغات: "+e.mess
 
 $("refreshNotifications").onclick=loadNotifications;
 
-  
 // تحميل إعلانات المدرسة
 async function loadAnnouncements(){
-  try {
-    $("announcementMessage").textContent = "جارٍ تحميل الإعلانات...";
-    const result = await apiRequest("/announcements");
-    const announcements = result.announcements || [];
-    const list = $("announcementsList");
-    list.replaceChildren();
+try{
+$("announcementMessage").textContent="جارٍ تحميل الإعلانات...";
+const result=await apiRequest("/announcements");
+const announcements=result.announcements||[];
+const list=$("announcementsList");
+list.replaceChildren();
 
-    if (!announcements.length) {
-      list.textContent = "لا توجد إعلانات منشورة حالياً.";
-    }
+if(!announcements.length){
+list.textContent="لا توجد إعلانات منشورة حالياً.";
+}
 
-    announcements.forEach(a => {
-      const item = document.createElement("div");
-      item.className = "notice";
+announcements.forEach(a=>{
+const item=document.createElement("div");
+item.className="notice";
 
-      const title = document.createElement("strong");
-      title.textContent = a.title || "";
+const title=document.createElement("strong");
+title.textContent=a.title||"";
 
-      const content = document.createElement("p");
-      content.textContent = a.content || "";
+const content=document.createElement("p");
+content.textContent=a.content||"";
 
-      const date = document.createElement("small");
-      date.textContent = "تاريخ النشر: " + (a.created_at || "");
+const date=document.createElement("small");
+date.textContent="تاريخ النشر: "+(a.created_at||"");
 
-      const del = document.createElement("button");
-      del.className = "deleteButton";
-      del.type = "button";
-      del.textContent = "حذف الإعلان";
+const del=document.createElement("button");
+del.className="deleteButton";
+del.type="button";
+del.textContent="حذف الإعلان";
 
-      del.onclick = async () => {
-        if (!confirm("هل تريد حذف هذا الإعلان؟")) return;
-        del.disabled = true;
+del.onclick=async()=>{
+if(!confirm("هل تريد حذف هذا الإعلان؟"))return;
+del.disabled=true;
 
-        try {
-          const r = await apiRequest(
-            "/announcements/" + encodeURIComponent(a.id),
-            "DELETE"
-          );
-          await loadAnnouncements();
-          alert(r.message || "تم حذف الإعلان.");
-        } catch (e) {
-          del.disabled = false;
-          alert("تعذر حذف الإعلان: " + e.message);
-        }
-      };
+try{
+const r=await apiRequest(
+"/announcements/"+encodeURIComponent(a.id),
+"DELETE"
+);
+await loadAnnouncements();
+alert(r.message||"تم حذف الإعلان.");
+}catch(e){
+del.disabled=false;
+alert("تعذر حذف الإعلان: "+e.message);
+}
+};
 
-      item.append(title, content, date, del);
-      list.append(item);
-    });
+item.append(title,content,date,del);
+list.append(item);
+});
 
-    $("announcementMessage").textContent = "تم تحميل الإعلانات.";
-  } catch (e) {
-    $("announcementMessage").textContent =
-      "تعذر تحميل الإعلانات: " + e.message;
-  }
+$("announcementMessage").textContent="تم تحميل الإعلانات.";
+}catch(e){
+$("announcementMessage").textContent="تعذر تحميل الإعلانات: "+e.message;
+}
 }
 
 // نشر إعلان جديد
-$("announcementForm").addEventListener("submit", async e => {
-  e.preventDefault();
+$("announcementForm").addEventListener("submit",async e=>{
+e.preventDefault();
 
-  const title = $("announcementTitle").value.trim();
-  const content = $("announcementContent").value.trim();
+const title=$("announcementTitle").value.trim();
+const content=$("announcementContent").value.trim();
 
-  if (!title || !content) {
-    return alert("يرجى إدخال عنوان الإعلان ومحتواه.");
-  }
+if(!title||!content){
+return alert("يرجى إدخال عنوان الإعلان ومحتواه.");
+}
 
-  $("publishAnnouncement").disabled = true;
-  $("announcementMessage").textContent = "جارٍ نشر الإعلان...";
+$("publishAnnouncement").disabled=true;
+$("announcementMessage").textContent="جارٍ نشر الإعلان...";
 
-  try {
-    const result = await apiRequest(
-      "/announcements",
-      "POST",
-      { title, content }
-    );
+try{
+const result=await apiRequest(
+"/announcements",
+"POST",
+{title,content}
+);
 
-    $("announcementForm").reset();
-    await loadAnnouncements();
+$("announcementForm").reset();
+await loadAnnouncements();
 
-    $("announcementMessage").textContent =
-      result.message || "تم نشر الإعلان بنجاح.";
-  } catch (e) {
-    $("announcementMessage").textContent =
-      "تعذر نشر الإعلان: " + e.message;
-  } finally {
-    $("publishAnnouncement").disabled = false;
-  }
+$("announcementMessage").textContent=result.message||"تم نشر الإعلان بنجاح.";
+}catch(e){
+$("announcementMessage").textContent="تعذر نشر الإعلان: "+e.message;
+}finally{
+$("publishAnnouncement").disabled=false;
+}
 });
 
-$("refreshAnnouncements").onclick = loadAnnouncements;
+$("refreshAnnouncements").onclick=loadAnnouncements;
 
 $("logoutButton").onclick=async()=>{
 await signOut(auth);
