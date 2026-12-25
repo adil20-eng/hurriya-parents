@@ -36,11 +36,49 @@ button{background:#1769aa;color:white;border:0;cursor:pointer}
 <button onclick="redeemCode()">التحقق من الموافقة واستلام الرمز</button>
 <button onclick="sendRequest()">إرسال الطلب</button>
 <div id="result"></div>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 
 <script>
 const API = "https://hurriya-parents-api.adilhade20.workers.dev";
+const FIREBASE_CONFIG = {
+ apiKey: "AIzaSyBjXJf6wKPFCe51nQ9VS1lX6xlSPGfnbkI",
+  authDomain: "hurriya-parents.firebaseapp.com",
+  projectId: "hurriya-parents",
+  storageBucket: "hurriya-parents.firebasestorage.app",
+  messagingSenderId: "892114702898",
+  appId: "1:892114702898:web:d6f5ab4067b0c58055e22b"
+};
 
-async function sendRequest(){
+const VAPID_KEY = "BL1916OuZH0ChfOcrCwm_4dARMNkRnuZI1NcP6Y1TDItxpoP_su-oTcMAFcEQIMaVZNhLG9UfsvxdGTCprat-qM";
+ let messaging = null;
+let serviceWorkerRegistration = null; 
+  async function initializeRequestMessaging() {
+  if (!("serviceWorker" in navigator)) {
+    throw new Error("المتصفح لا يدعم إشعارات الهاتف");
+  }
+
+  if (!("Notification" in window)) {
+    throw new Error("الإشعارات غير مدعومة");
+  }
+
+  if (!firebase.apps.length) {
+    firebase.initializeApp(FIREBASE_CONFIG);
+  }
+
+  if (!(await firebase.messaging.isSupported())) {
+    throw new Error("إشعارات Firebase غير مدعومة");
+  }
+
+  messaging = firebase.messaging();
+
+  serviceWorkerRegistration =
+    await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+
+  return true;
+  }
+
+  async function sendRequest(){
   const name = document.getElementById("studentName").value.trim();
   const result = document.getElementById("result");
 
