@@ -18,12 +18,17 @@ button{background:#1769aa;color:white;border:0;cursor:pointer}
 <h2>إعدادية الحرية المهنية</h2>
 <h3>طلب رمز ولي الأمر</h3>
 <p>أدخل الاسم الثلاثي للطالب كما هو مسجل في المدرسة.</p>
-<input id="studentName" placeholder="الاسم الثلاثي للطالب">
-<br><br>
-<input id="guardianName" placeholder="اسم ولي الأمر">
-<br><br>
-<input id="guardianPhone" type="tel" placeholder="رقم هاتف ولي الأمر">
-<br><br>
+<div style="margin:15px 0">
+  <input id="studentName" placeholder="الاسم الثلاثي للطالب">
+</div>
+
+<div style="margin:15px 0">
+  <input id="guardianName" placeholder="اسم ولي الأمر">
+</div>
+
+<div style="margin:15px 0">
+  <input id="guardianPhone" type="tel" placeholder="رقم هاتف ولي الأمر">
+</div>
 <button onclick="redeemCode()">التحقق من الموافقة واستلام الرمز</button>
 <button onclick="sendRequest()">إرسال الطلب</button>
 <div id="result"></div>
