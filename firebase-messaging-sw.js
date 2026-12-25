@@ -13,7 +13,8 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
-const CACHE_NAME = "hurriya-school-v1";
+const CACHE_NAME = "hurriya-school-v2";
+
 const APP_FILES = [
   "./",
   "./index.html",
@@ -60,11 +61,16 @@ messaging.onBackgroundMessage((payload) => {
   const title =
     payload.notification?.title || "إعدادية الحرية المهنية";
 
+  const notificationUrl =
+    payload.fcmOptions?.link ||
+    payload.data?.url ||
+    "https://adil20-eng.github.io/hurriya-parents/";
+
   const options = {
     body: payload.notification?.body || "لديك تبليغ جديد من إدارة المدرسة",
     icon: "./icon-192.png",
     data: {
-      url: "https://adil20-eng.github.io/hurriya-parents/"
+      url: notificationUrl
     }
   };
 
