@@ -19,10 +19,14 @@ button{background:#1769aa;color:white;border:0;cursor:pointer}
 <h3>طلب رمز ولي الأمر</h3>
 <p>أدخل الاسم الثلاثي للطالب كما هو مسجل في المدرسة.</p>
 <input id="studentName" placeholder="الاسم الثلاثي للطالب">
+<br><br>
+<input id="guardianName" placeholder="اسم ولي الأمر">
+<br><br>
+<input id="guardianPhone" type="tel" placeholder="رقم هاتف ولي الأمر">
+<br><br>
 <button onclick="redeemCode()">التحقق من الموافقة واستلام الرمز</button>
-  <button onclick="sendRequest()">إرسال الطلب</button>
+<button onclick="sendRequest()">إرسال الطلب</button>
 <div id="result"></div>
-</div>
 
 <script>
 const API = "https://hurriya-parents-api.adilhade20.workers.dev";
@@ -42,8 +46,11 @@ async function sendRequest(){
     const response = await fetch(API + "/parent-code-request",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({student_name:name})
-    });
+      body:JSON.stringify({
+  student_name: name,
+  guardian_name: document.getElementById("guardianName").value.trim(),
+  guardian_phone: document.getElementById("guardianPhone").value.trim()
+})
 
     const data = await response.json();
 
