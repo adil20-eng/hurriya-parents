@@ -19,7 +19,8 @@ button{background:#1769aa;color:white;border:0;cursor:pointer}
 <h3>طلب رمز ولي الأمر</h3>
 <p>أدخل الاسم الثلاثي للطالب كما هو مسجل في المدرسة.</p>
 <input id="studentName" placeholder="الاسم الثلاثي للطالب">
-<button onclick="sendRequest()">إرسال الطلب</button>
+<button onclick="redeemCode()">التحقق من الموافقة واستلام الرمز</button>
+  <button onclick="sendRequest()">إرسال الطلب</button>
 <div id="result"></div>
 </div>
 
@@ -60,6 +61,42 @@ async function sendRequest(){
     result.textContent = "تعذر الاتصال بالخادم. حاول مرة أخرى.";
   }
 }
+  async function redeemCode() {
+  const result = document.getElementById("result");
+  const requestId = sessionStorage.getItem("parentCodeRequestId");
+  const requestToken = sessionStorage.getItem("parentCodeRequestToken");
+
+  if (!requestId || !requestToken) {
+    result.textContent = "لم يتم العثور على طلب سابق في هذا المتصفح.";
+    return;
+  }
+
+  result.textContent = "جارٍ التحقق من الموافقة...";
+
+  try {
+    const response = await fetch(API + "/parent-code-redeem", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        request_id: requestId,
+        request_token: requestToken
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      result.textContent = data.error || "لم تتم الموافقة بعد.";
+      return;
+    }
+
+    result.textContent = "رمز ولي الأمر: " + data.parent_code;
+    sessionStorage.removeItem("parentCodeRequestId");
+    sessionStorage.removeItem("parentCodeRequestToken");
+  } catch (error) {
+    result.textContent = "تعذر الاتصال بالخادم. حاول مرة أخرى.";
+  }
+  }
 </script>
 </body>
 </html>
