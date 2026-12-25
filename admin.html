@@ -132,7 +132,13 @@ button:disabled{opacity:.6}
 <div id="announcementsList"></div>
 </div>
 
-<script type="module">
+<div class="box hidden" id="parentCodeRequestsPanel">
+  <h2>طلبات رموز أولياء الأمور</h2>
+  <p id="codeRequestsMessage">طلبات أولياء الأمور</p>
+  <button id="refreshCodeRequests" type="button">تحديث الطلبات</button>
+  <div id="codeRequestsList"></div>
+</div>
+  <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
@@ -409,7 +415,71 @@ $("saveStudent").textContent="إضافة الطالب";
 $("cancelEdit").classList.add("hidden");
 }
 
-$("loginForm").addEventListener("submit",async e=>{
+// إدارة طلبات رموز أولياء الأمور
+const requestsPanel = $("parentCodeRequestsPanel");
+const requestsList = $("codeRequestsList");
+
+async function loadParentCodeRequests() {
+  requestsList.textContent = "جارٍ تحميل الطلبات...";
+
+  try {
+    const response = await fetch(API_URL + "/parent-code-requests", {
+      headers: {
+        Authorization: "Bearer " + await auth.currentUser.getIdToken()
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "تعذر تحميل الطلبات");
+
+    requestsList.innerHTML = "";
+
+    if (!data.requests || !data.requests.length) {
+      requestsList.textContent = "لا توجد طلبات حالياً";
+      return;
+    }
+
+    data.requests.forEach(request => {
+      const item = document.createElement("div");
+      item.style.cssText = "background:#f1f4f8;padding:12px;margin:10px 0;border-radius:8px";
+
+      const title = document.createElement("p");
+      title.textContent = "الطالب: " + request.student_name +
+        " — الحالة: " + request.status;
+      item.appendChild(title);
+
+      if (request.status === "pending") {
+        ["approved", "rejected"].forEach(status => {
+          const button = document.createElement("button");
+          button.textContent = status === "approved" ? "موافقة" : "رفض";
+          button.onclick = async () => {
+            const token = await auth.currentUser.getIdToken();
+            const result = await fetch(API_URL + "/parent-code-requests/" + request.id, {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + token
+              },
+              body: JSON.stringify({status})
+            });
+            const answer = await result.json();
+            alert(answer.message || answer.error);
+            if (result.ok) loadParentCodeRequests();
+          };
+          item.appendChild(button);
+        });
+      }
+
+      requestsList.appendChild(item);
+    });
+  } catch (error) {
+    requestsList.textContent = error.message;
+  }
+}
+
+$("refreshCodeRequests").addEventListener("click", loadParentCodeRequests);
+    $("loginForm").addEventListener("submit",async e=>{
 e.preventDefault();
 $("loginButton").disabled=true;
 $("message").textContent="جارٍ التحقق من الحساب...";
@@ -439,7 +509,8 @@ $("dashboard").classList.remove("hidden");
 $("studentsPanel").classList.remove("hidden");
 $("notificationsPanel").classList.remove("hidden");
 $("announcementsPanel").classList.remove("hidden");
-
+$("parentCodeRequestsPanel").classList.remove("hidden");
+  
 $("welcome").textContent="مرحباً بك: "+result.user.email;
 $("role").textContent=data.role==="manager"?"الصلاحية: مدير النظام":"الصلاحية: موظف";
 $("message").textContent=data.message||"تم تسجيل الدخول بنجاح.";
