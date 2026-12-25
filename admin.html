@@ -446,38 +446,83 @@ async function loadParentCodeRequests() {
 
       const title = document.createElement("p");
       title.textContent =
-  "الطالب: " + request.student_name +
-  "\nاسم ولي الأمر: " + (request.guardian_name || "غير مسجل") +
-  "\nرقم الهاتف: " + (request.guardian_phone || "غير مسجل") +
-  "\nالحالة: " + request.status;
+        "الطالب: " + request.student_name +
+        "\nاسم ولي الأمر: " + (request.guardian_name || "غير مسجل") +
+        "\nرقم الهاتف: " + (request.guardian_phone || "غير مسجل") +
+        "\nالحالة: " + request.status;
 
-title.style.whiteSpace = "pre-line";
+      title.style.whiteSpace = "pre-line";
       item.appendChild(title);
 
       if (request.status === "pending") {
         ["approved", "rejected"].forEach(status => {
           const button = document.createElement("button");
           button.textContent = status === "approved" ? "موافقة" : "رفض";
+
           button.onclick = async () => {
             const token = await auth.currentUser.getIdToken();
-            const result = await fetch(API_URL + "/parent-code-requests/" + request.id, {
-              method: "PUT",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: "Bearer " + token
-              },
-              body: JSON.stringify({status})
-            });
+
+            const result = await fetch(
+              API_URL + "/parent-code-requests/" + request.id,
+              {
+                method: "PUT",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: "Bearer " + token
+                },
+                body: JSON.stringify({status})
+              }
+            );
+
             const answer = await result.json();
             alert(answer.message || answer.error);
+
             if (result.ok) loadParentCodeRequests();
           };
+
           item.appendChild(button);
         });
       }
 
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "deleteButton";
+      deleteButton.textContent = "حذف الطلب";
+
+      deleteButton.onclick = async () => {
+        if (!confirm("هل أنت متأكد من حذف طلب ولي الأمر للطالب " + request.student_name + "؟")) return;
+
+        deleteButton.disabled = true;
+
+        try {
+          const token = await auth.currentUser.getIdToken();
+
+          const result = await fetch(
+            API_URL + "/parent-code-requests/" + request.id,
+            {
+              method: "DELETE",
+              headers: {
+                Authorization: "Bearer " + token
+              }
+            }
+          );
+
+          const answer = await result.json();
+
+          if (!result.ok) throw new Error(answer.error || "تعذر حذف الطلب");
+
+          alert(answer.message || "تم حذف الطلب بنجاح");
+          await loadParentCodeRequests();
+
+        } catch (error) {
+          deleteButton.disabled = false;
+          alert(error.message);
+        }
+      };
+
+      item.appendChild(deleteButton);
       requestsList.appendChild(item);
     });
+
   } catch (error) {
     requestsList.textContent = error.message;
   }
