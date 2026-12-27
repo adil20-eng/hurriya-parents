@@ -1,0 +1,106 @@
+
+name: Hurriya D1 Encrypted Backup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Export and encrypt D1 database
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_ENCRYPTION_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          ACCOUNT_ID="3db26eef767b8bcc164c06ffc2930fbf"
+          DATABASE_ID="f8655610-9fc1-4869-875a-96b2f07d19d0"
+          API="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/d1/database/$DATABASE_ID/export"
+
+          if [ -z "$CF_TOKEN" ] || [ -z "$BACKUP_PASSWORD" ]; then
+            echo "Missing required secrets"
+            exit 1
+          fi
+
+          curl -sS -X POST "$API" \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"output_format":"polling"}' \
+            -o response.json -w "%{http_code}" > http_code.txt
+
+          CODE=$(cat http_code.txt)
+          BOOKMARK=$(jq -r '.result.at_bookmark // empty' response.json)
+
+          if [ "$CODE" != "202" ] && [ "$CODE" != "200" ]; then
+            echo "Export request failed"
+            exit 1
+          fi
+
+          for i in $(seq 1 300); do
+            STATUS=$(jq -r '.result.status // empty' response.json)
+
+            if [ "$STATUS" = "complete" ]; then
+              break
+            fi
+
+            if [ "$STATUS" = "error" ]; then
+              echo "Export failed"
+              exit 1
+            fi
+
+            if [ -z "$BOOKMARK" ]; then
+              echo "Missing export bookmark"
+              exit 1
+            fi
+
+            sleep 3
+
+            curl -sS -X POST "$API" \
+              -H "Authorization: Bearer $CF_TOKEN" \
+              -H "Content-Type: application/json" \
+              -d "$(jq -n --arg b "$BOOKMARK" '{output_format:"polling",current_bookmark:$b}')" \
+              -o response.json -w "%{http_code}" > http_code.txt
+
+            CODE=$(cat http_code.txt)
+
+            if [ "$CODE" != "202" ] && [ "$CODE" != "200" ]; then
+              echo "Polling failed"
+              exit 1
+            fi
+          done
+
+          STATUS=$(jq -r '.result.status // empty' response.json)
+          if [ "$STATUS" != "complete" ]; then
+            echo "Export did not complete"
+            exit 1
+          fi
+
+          URL=$(jq -r '.result.result.signed_url // empty' response.json)
+          if [ -z "$URL" ]; then
+            echo "Download URL missing"
+            exit 1
+          fi
+
+          curl -fLsS "$URL" -o hurriya-backup.sql
+
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+            -in hurriya-backup.sql \
+            -out hurriya-backup.sql.enc \
+            -pass env:BACKUP_PASSWORD
+
+          rm -f hurriya-backup.sql response.json http_code.txt
+
+      - name: Save encrypted backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: hurriya-d1-encrypted-backup
+          path: hurriya-backup.sql.enc
+          retention-days: 7
