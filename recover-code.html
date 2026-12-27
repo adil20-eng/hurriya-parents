@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استعادة رمز ولي الأمر</title>
+<style>
+body{font-family:Arial;background:#f1f4f8;margin:0;padding:20px;text-align:center}
+.box{background:white;max-width:450px;margin:50px auto;padding:25px;border-radius:14px;box-shadow:0 3px 15px #ccc}
+input,button{width:100%;box-sizing:border-box;padding:14px;margin:10px 0;border-radius:8px;font-size:17px}
+input{border:1px solid #bbb;text-align:right;direction:rtl}
+button{background:#1769aa;color:white;border:0;cursor:pointer}
+#result{margin-top:15px;line-height:1.8}
+.code-area{display:flex;gap:8px;align-items:center;margin-top:12px}
+.code-area input{flex:1;min-width:0;text-align:center;font-weight:bold;direction:ltr}
+.code-area button{width:auto;white-space:nowrap;margin:10px 0;background:#168447}
+#copyMessage{color:#168447;font-size:14px}
+.note{color:#555;font-size:14px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>إعدادية الحرية المهنية</h2>
+<h3>استعادة رمز ولي الأمر</h3>
+<p>أدخل الاسم الثلاثي للطالب واسم ولي الأمر ورقم الهاتف، وستراجع الإدارة الطلب قبل إظهار الرمز.</p>
+
+<div style="margin:15px 0">
+<input id="studentName" placeholder="الاسم الثلاثي للطالب">
+</div>
+<div style="margin:15px 0">
+<input id="guardianName" placeholder="اسم ولي الأمر">
+</div>
+<div style="margin:15px 0">
+<input id="guardianPhone" type="tel" placeholder="رقم هاتف ولي الأمر">
+</div>
+
+<button onclick="redeemCode()">التحقق من الموافقة واستلام الرمز</button>
+<button onclick="sendRequest()">إرسال طلب الاستعادة</button>
+<div id="result"></div>
+<p class="note">ملاحظة: استعادة الرمز لا تنشئ رمزاً جديداً ولا تغيّر الرمز المسجل للطالب.</p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+<script>
+const API = "https://hurriya-parents-api.adilhade20.workers.dev";
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBjXJf6wKPFCe51nQ9VS1lX6xlSPGfnbkI",
+  authDomain: "hurriya-parents.firebaseapp.com",
+  projectId: "hurriya-parents",
+  storageBucket: "hurriya-parents.firebasestorage.app",
+  messagingSenderId: "892114702898",
+  appId: "1:892114702898:web:d6f5ab4067b0c58055e22b"
+};
+const VAPID_KEY = "BL1916OuZH0ChfOcrCwm_4dARMNkRnuZI1NcP6Y1TDItxpoP_su-oTcMAFcEQIMaVZNhLG9UfsvxdGTCprat-qM";
+
+let messaging = null;
+let serviceWorkerRegistration = null;
+let currentParentCode = "";
+
+async function initializeRequestMessaging() {
+  if (!("serviceWorker" in navigator)) throw new Error("المتصفح لا يدعم إشعارات الهاتف");
+  if (!("Notification" in window)) throw new Error("الإشعارات غير مدعومة");
+  if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+  if (!(await firebase.messaging.isSupported())) throw new Error("إشعارات Firebase غير مدعومة");
+  messaging = firebase.messaging();
+  serviceWorkerRegistration = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+  return true;
+}
+
+async function registerRequestNotification(requestId, requestToken) {
+  await initializeRequestMessaging();
+  let permission = Notification.permission;
+  if (permission === "default") permission = await Notification.requestPermission();
+  if (permission !== "granted") throw new Error("لم يتم السماح بإشعارات الهاتف");
+
+  const deviceToken = await messaging.getToken({
+    vapidKey: VAPID_KEY,
+    serviceWorkerRegistration: serviceWorkerRegistration
+  });
+  if (!deviceToken) throw new Error("تعذر الحصول على رمز إشعارات الهاتف");
+
+  const response = await fetch(API + "/parent-code-request/device-token", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      request_id: requestId,
+      request_token: requestToken,
+      token: deviceToken
+    })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "تعذر تسجيل إشعارات الهاتف");
+  return true;
+}
+
+async function sendRequest() {
+  const name = document.getElementById("studentName").value.trim();
+  const guardianName = document.getElementById("guardianName").value.trim();
+  const guardianPhone = document.getElementById("guardianPhone").value.trim();
+  const result = document.getElementById("result");
+
+  if (name.length < 5) { result.textContent = "يرجى إدخال الاسم الثلاثي للطالب."; return; }
+  if (guardianName.length < 3) { result.textContent = "يرجى إدخال اسم ولي الأمر."; return; }
+  if (guardianPhone.length < 7) { result.textContent = "يرجى إدخال رقم هاتف صحيح."; return; }
+
+  result.textContent = "جارٍ إرسال طلب الاستعادة...";
+  try {
+    const response = await fetch(API + "/parent-code-request", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        student_name: name,
+        guardian_name: guardianName,
+        guardian_phone: guardianPhone,
+        request_type: "recovery"
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      result.textContent = data.error || "تعذر إرسال طلب الاستعادة.";
+      return;
+    }
+
+    sessionStorage.setItem("parentCodeRecoveryRequestId", data.request_id);
+    sessionStorage.setItem("parentCodeRecoveryRequestToken", data.request_token);
+    result.textContent = "تم استلام طلب الاستعادة بنجاح. جارٍ تفعيل إشعارات الهاتف...";
+
+    try {
+      await registerRequestNotification(data.request_id, data.request_token);
+      result.textContent = "تم استلام طلب الاستعادة وتفعيل إشعارات الهاتف. ستصلك رسالة عند مراجعة الإدارة.";
+    } catch (notificationError) {
+      console.error(notificationError);
+      result.textContent = "تم استلام طلب الاستعادة، لكن لم يتم تفعيل إشعارات الهاتف. احتفظ بهذه الصفحة واستخدم زر التحقق من الموافقة.";
+    }
+  } catch (error) {
+    console.error(error);
+    result.textContent = "تعذر الاتصال بالخادم. حاول مرة أخرى.";
+  }
+}
+
+async function redeemCode() {
+  const result = document.getElementById("result");
+  const requestId = sessionStorage.getItem("parentCodeRecoveryRequestId");
+  const requestToken = sessionStorage.getItem("parentCodeRecoveryRequestToken");
+
+  if (!requestId || !requestToken) {
+    result.textContent = "لم يتم العثور على طلب استعادة سابق في هذا المتصفح. أرسل طلب الاستعادة أولاً من هذا الجهاز.";
+    return;
+  }
+
+  result.textContent = "جارٍ التحقق من موافقة الإدارة...";
+  try {
+    const response = await fetch(API + "/parent-code-redeem", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({request_id: requestId, request_token: requestToken})
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      result.textContent = data.error || "لم تتم الموافقة على الطلب بعد.";
+      return;
+    }
+
+    currentParentCode = String(data.parent_code || "");
+    if (!currentParentCode) {
+      result.textContent = "لم يصل رمز ولي الأمر من الخادم.";
+      return;
+    }
+
+    result.innerHTML = "";
+    const heading = document.createElement("p");
+    heading.textContent = "تمت الموافقة! رمز ولي الأمر الأصلي:";
+    const codeArea = document.createElement("div");
+    codeArea.className = "code-area";
+    const codeInput = document.createElement("input");
+    codeInput.id = "parentCodeDisplay";
+    codeInput.value = currentParentCode;
+    codeInput.readOnly = true;
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.textContent = "نسخ الرمز";
+    copyButton.onclick = copyParentCode;
+    const copyMessage = document.createElement("div");
+    copyMessage.id = "copyMessage";
+    codeArea.appendChild(codeInput);
+    codeArea.appendChild(copyButton);
+    result.appendChild(heading);
+    result.appendChild(codeArea);
+    result.appendChild(copyMessage);
+    sessionStorage.removeItem("parentCodeRecoveryRequestId");
+    sessionStorage.removeItem("parentCodeRecoveryRequestToken");
+  } catch (error) {
+    console.error(error);
+    result.textContent = "تعذر الاتصال بالخادم. حاول مرة أخرى.";
+  }
+}
+
+async function copyParentCode() {
+  const codeInput = document.getElementById("parentCodeDisplay");
+  const message = document.getElementById("copyMessage");
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(currentParentCode);
+    } else {
+      codeInput.focus();
+      codeInput.select();
+      codeInput.setSelectionRange(0, codeInput.value.length);
+      if (!document.execCommand("copy")) throw new Error("تعذر النسخ");
+    }
+    message.textContent = "تم نسخ الرمز بنجاح.";
+  } catch (error) {
+    codeInput.focus();
+    codeInput.select();
+    message.textContent = "حدد الرمز وانسخه يدوياً.";
+  }
+}
+</script>
+</body>
+</html>
