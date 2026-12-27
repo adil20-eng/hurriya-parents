@@ -544,7 +544,7 @@ if(window.XLSX)return window.XLSX;
 if(!xlsxLoading){
 xlsxLoading=new Promise((resolve,reject)=>{
 const s=document.createElement("script");
-s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+s.src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
 s.onload=()=>resolve(window.XLSX);
 s.onerror=()=>reject(Error("تعذر تحميل مكتبة Excel. تحقق من اتصال الإنترنت."));
 document.head.append(s);
