@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -55,7 +54,7 @@ button:disabled{opacity:.6}
 
 <form id="studentForm">
 <input id="studentNumber" placeholder="يُنشأ الرقم المدرسي تلقائياً" readonly>
-  <input id="studentName" placeholder="الاسم الثلاثي للطالب" required>
+<input id="studentName" placeholder="الاسم الثلاثي للطالب" required>
 <input id="studentPhone" placeholder="رقم الهاتف">
 <input id="studentDepartment" placeholder="القسم">
 <input id="studentStage" placeholder="المرحلة">
@@ -95,7 +94,6 @@ button:disabled{opacity:.6}
 <div class="box hidden" id="notificationsPanel">
 <h2>إرسال التبليغات المدرسية</h2>
 <p>اختر طالباً محدداً أو جميع الطلبة لإرسال التبليغ.</p>
-
 <form id="notificationForm">
 <select id="notificationStudent" required>
 <option value="">اختر الطالب</option>
@@ -104,41 +102,37 @@ button:disabled{opacity:.6}
 <textarea id="notificationText" placeholder="اكتب نص التبليغ هنا..." required></textarea>
 <button id="sendNotification" type="submit">إرسال التبليغ</button>
 </form>
-
 <p id="noticeMessage">التبليغات المدرسية.</p>
-
 <h3>إحصائيات التبليغات</h3>
 <div class="stats">
 <div class="stat"><span>إجمالي التبليغات</span><strong id="totalNotifications">0</strong></div>
 <div class="stat"><span>تمت القراءة</span><strong id="readNotifications">0</strong></div>
 <div class="stat"><span>لم تتم القراءة</span><strong id="unreadNotifications">0</strong></div>
 </div>
-
 <button id="refreshNotifications" type="button">تحديث قائمة التبليغات</button>
 <div id="notificationsList"></div>
 </div>
 
 <div class="box hidden" id="announcementsPanel">
 <h2>إدارة إعلانات المدرسة</h2>
-
 <form id="announcementForm">
 <input id="announcementTitle" placeholder="عنوان الإعلان" required>
 <textarea id="announcementContent" placeholder="اكتب تفاصيل الإعلان هنا..." required></textarea>
 <button id="publishAnnouncement" type="submit">نشر الإعلان</button>
 </form>
-
 <p id="announcementMessage">إعلانات المدرسة</p>
 <button id="refreshAnnouncements" type="button">تحديث الإعلانات</button>
 <div id="announcementsList"></div>
 </div>
 
 <div class="box hidden" id="parentCodeRequestsPanel">
-  <h2>طلبات رموز أولياء الأمور</h2>
-  <p id="codeRequestsMessage">طلبات أولياء الأمور</p>
-  <button id="refreshCodeRequests" type="button">تحديث الطلبات</button>
-  <div id="codeRequestsList"></div>
+<h2>طلبات رموز أولياء الأمور</h2>
+<p id="codeRequestsMessage">طلبات أولياء الأمور</p>
+<button id="refreshCodeRequests" type="button">تحديث الطلبات</button>
+<div id="codeRequestsList"></div>
 </div>
-  <script type="module">
+
+<script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
@@ -182,22 +176,25 @@ function parentCode(s){
 return String(s.parent_code??s.parentCode??s.parent_code_value??s.code??"").trim();
 }
 
-/* دمج الاسم القديم واسم ولي الأمر دون تكرار الاسم */
 function mergeNames(studentName,parentName){
 const student=String(studentName||"").trim();
 const parent=String(parentName||"").trim();
-
 if(!student)return parent;
 if(!parent)return student;
-
 if(student===parent||student.endsWith(" "+parent))return student;
-
 return student+" "+parent;
 }
 
-/* الاسم الكامل للسجلات القديمة والجديدة */
 function fullStudentName(s){
 return mergeNames(s.student_name,s.parent_name);
+}
+
+function normalizeStudentName(value){
+return String(value||"")
+.trim()
+.replace(/\s+/g," ")
+.replace(/[أإآ]/g,"ا")
+.replace(/ى/g,"ي");
 }
 
 // إنشاء رقم داخلي متسلسل يبدأ من 2026001 مع تجنب الأرقام المستخدمة.
@@ -249,7 +246,6 @@ $("studentTotal").textContent=currentStudents.length;
 $("departmentTotal").textContent=uniqueValues("department").length;
 $("stageTotal").textContent=uniqueValues("stage").length;
 $("sectionTotal").textContent=uniqueValues("section").length;
-
 const counts=(key,title)=>{
 const m={};
 currentStudents.forEach(s=>{
@@ -258,23 +254,17 @@ m[v]=(m[v]||0)+1;
 });
 return `<b>${title}:</b> `+Object.entries(m).map(([k,v])=>`${escapeHtml(k)} (${v})`).join(" — ");
 };
-
 $("breakdown").innerHTML=[
 counts("department","حسب القسم"),
 counts("stage","حسب المرحلة"),
 counts("section","حسب الشعبة")
 ].join("<br>");
-
 return filtered;
 }
 
 function escapeHtml(v){
 return String(v??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;",
-"<":"&lt;",
-">":"&gt;",
-'"':"&quot;",
-"'":"&#39;"
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
 }
 
@@ -283,12 +273,9 @@ const q=$("searchStudent").value.trim().toLowerCase();
 const d=$("filterDepartment").value;
 const st=$("filterStage").value;
 const se=$("filterSection").value;
-
 return currentStudents.filter(s=>
 (!q||[fullStudentName(s),s.student_number,s.phone].some(v=>String(v||"").toLowerCase().includes(q)))&&
-(!d||s.department===d)&&
-(!st||s.stage===st)&&
-(!se||s.section===se)
+(!d||s.department===d)&&(!st||s.stage===st)&&(!se||s.section===se)
 );
 }
 
@@ -296,21 +283,16 @@ async function loadStudents(){
 try{
 $("studentMessage").textContent="جارٍ تحميل الطلاب...";
 currentStudents=extractStudents(await apiRequest("/students"));
-
 if(editingId===null&&$("studentNumber").value.trim()===""){
 $("studentNumber").value=nextStudentNumber();
 }
-
 fillFilter("filterDepartment","department","كل الأقسام");
 fillFilter("filterStage","stage","كل المراحل");
 fillFilter("filterSection","section","كل الشعب");
-
 const sel=$("notificationStudent"),selected=sel.value;
 sel.replaceChildren(new Option("اختر الطالب",""),new Option("جميع الطلبة","all"));
-
 currentStudents.forEach(s=>sel.add(new Option(fullStudentName(s)||"طالب",s.id)));
 if([...sel.options].some(o=>o.value===selected))sel.value=selected;
-
 renderStudents();
 $("studentMessage").textContent="تم تحميل قائمة الطلاب. عدد الطلاب: "+currentStudents.length;
 }catch(e){
@@ -322,39 +304,28 @@ function renderStudents(){
 const list=$("studentsList");
 list.replaceChildren();
 const students=updateStudentStats();
-
-if(!students.length){
-list.textContent="لا توجد نتائج مطابقة.";
-return;
-}
-
+if(!students.length){list.textContent="لا توجد نتائج مطابقة.";return;}
 students.forEach(s=>{
 const item=document.createElement("div");
 item.className="student";
-
 const h=document.createElement("strong");
 h.textContent=fullStudentName(s)||"اسم غير محدد";
 item.append(h);
-
 const p=document.createElement("p");
 p.textContent=`الرقم المدرسي: ${s.student_number||"غير محدد"}
 الهاتف: ${s.phone||"غير محدد"}
 القسم: ${s.department||"غير محدد"} — المرحلة: ${s.stage||"غير محدد"} — الشعبة: ${s.section||"غير محدد"}`;
 item.append(p);
-
 const cb=document.createElement("div");
 cb.className="parent-code";
-
 const ct=document.createElement("strong");
 ct.textContent="كود ولي الأمر";
 cb.append(ct);
-
 const code=parentCode(s);
 const cv=document.createElement("span");
 cv.className="code-value";
 cv.textContent=code||"الكود غير موجود في بيانات الخادم";
 cb.append(cv);
-
 if(code){
 const b=document.createElement("button");
 b.className="copyButton";
@@ -362,13 +333,10 @@ b.textContent="نسخ كود ولي الأمر";
 b.onclick=()=>copyCode(code,b);
 cb.append(b);
 }
-
 item.append(cb);
-
 const edit=document.createElement("button");
 edit.className="editButton";
 edit.textContent="تعديل بيانات الطالب";
-
 edit.onclick=()=>{
 editingId=s.id;
 $("studentNumber").value=s.student_number||"";
@@ -381,13 +349,10 @@ $("saveStudent").textContent="حفظ التعديل";
 $("cancelEdit").classList.remove("hidden");
 $("studentForm").scrollIntoView({behavior:"smooth"});
 };
-
 item.append(edit);
-
 const del=document.createElement("button");
 del.className="deleteButton";
 del.textContent="حذف الطالب";
-
 del.onclick=async()=>{
 if(!confirm(`هل أنت متأكد من حذف الطالب ${fullStudentName(s)}؟ سيتم حذف تبليغاته المرتبطة به.`))return;
 del.disabled=true;
@@ -396,12 +361,8 @@ await apiRequest("/students/"+encodeURIComponent(s.id),"DELETE");
 if(String(editingId)===String(s.id))resetStudentForm();
 await loadStudents();
 alert("تم حذف الطالب بنجاح.");
-}catch(e){
-del.disabled=false;
-alert("تعذر حذف الطالب: "+e.message);
-}
+}catch(e){del.disabled=false;alert("تعذر حذف الطالب: "+e.message);}
 };
-
 item.append(del);
 list.append(item);
 });
@@ -416,170 +377,120 @@ $("cancelEdit").classList.add("hidden");
 }
 
 // إدارة طلبات رموز أولياء الأمور
-const requestsPanel = $("parentCodeRequestsPanel");
-const requestsList = $("codeRequestsList");
+const requestsPanel=$("parentCodeRequestsPanel");
+const requestsList=$("codeRequestsList");
 
-async function loadParentCodeRequests() {
-  requestsList.textContent = "جارٍ تحميل الطلبات...";
-
-  try {
-    const response = await fetch(API_URL + "/parent-code-requests", {
-      headers: {
-        Authorization: "Bearer " + await auth.currentUser.getIdToken()
-      }
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) throw new Error(data.error || "تعذر تحميل الطلبات");
-
-    requestsList.innerHTML = "";
-
-    if (!data.requests || !data.requests.length) {
-      requestsList.textContent = "لا توجد طلبات حالياً";
-      return;
-    }
-
-    data.requests.forEach(request => {
-      const item = document.createElement("div");
-      item.style.cssText = "background:#f1f4f8;padding:12px;margin:10px 0;border-radius:8px";
-
-      const title = document.createElement("p");
-      title.textContent =
-        "الطالب: " + request.student_name +
-        "\nاسم ولي الأمر: " + (request.guardian_name || "غير مسجل") +
-        "\nرقم الهاتف: " + (request.guardian_phone || "غير مسجل") +
-        "\nالحالة: " + request.status;
-
-      title.style.whiteSpace = "pre-line";
-      item.appendChild(title);
-
-      if (request.status === "pending") {
-        ["approved", "rejected"].forEach(status => {
-          const button = document.createElement("button");
-          button.textContent = status === "approved" ? "موافقة" : "رفض";
-
-          button.onclick = async () => {
-            const token = await auth.currentUser.getIdToken();
-
-            const result = await fetch(
-              API_URL + "/parent-code-requests/" + request.id,
-              {
-                method: "PUT",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: "Bearer " + token
-                },
-                body: JSON.stringify({status})
-              }
-            );
-
-            const answer = await result.json();
-            alert(answer.message || answer.error);
-
-            if (result.ok) loadParentCodeRequests();
-          };
-
-          item.appendChild(button);
-        });
-      }
-
-      const deleteButton = document.createElement("button");
-      deleteButton.className = "deleteButton";
-      deleteButton.textContent = "حذف الطلب";
-
-      deleteButton.onclick = async () => {
-        if (!confirm("هل أنت متأكد من حذف طلب ولي الأمر للطالب " + request.student_name + "؟")) return;
-
-        deleteButton.disabled = true;
-
-        try {
-          const token = await auth.currentUser.getIdToken();
-
-          const result = await fetch(
-            API_URL + "/parent-code-requests/" + request.id,
-            {
-              method: "DELETE",
-              headers: {
-                Authorization: "Bearer " + token
-              }
-            }
-          );
-
-          const answer = await result.json();
-
-          if (!result.ok) throw new Error(answer.error || "تعذر حذف الطلب");
-
-          alert(answer.message || "تم حذف الطلب بنجاح");
-          await loadParentCodeRequests();
-
-        } catch (error) {
-          deleteButton.disabled = false;
-          alert(error.message);
-        }
-      };
-
-      item.appendChild(deleteButton);
-      requestsList.appendChild(item);
-    });
-
-  } catch (error) {
-    requestsList.textContent = error.message;
-  }
+async function loadParentCodeRequests(){
+requestsList.textContent="جارٍ تحميل الطلبات...";
+try{
+const response=await fetch(API_URL+"/parent-code-requests",{
+headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken()}
+});
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||"تعذر تحميل الطلبات");
+requestsList.innerHTML="";
+if(!data.requests||!data.requests.length){
+requestsList.textContent="لا توجد طلبات حالياً";
+return;
+}
+data.requests.forEach(request=>{
+const item=document.createElement("div");
+item.style.cssText="background:#f1f4f8;padding:12px;margin:10px 0;border-radius:8px";
+const title=document.createElement("p");
+title.textContent=
+"الطالب: "+request.student_name+
+"\nاسم ولي الأمر: "+(request.guardian_name||"غير مسجل")+
+"\nرقم الهاتف: "+(request.guardian_phone||"غير مسجل")+
+"\nنوع الطلب: "+(request.request_type==="recovery"?"استعادة رمز ولي الأمر":"طلب رمز ولي الأمر لأول مرة")+
+"\nالحالة: "+request.status;
+title.style.whiteSpace="pre-line";
+item.appendChild(title);
+if(request.status==="pending"){
+["approved","rejected"].forEach(status=>{
+const button=document.createElement("button");
+button.textContent=status==="approved"?"موافقة":"رفض";
+button.onclick=async()=>{
+try{
+const token=await auth.currentUser.getIdToken();
+const result=await fetch(API_URL+"/parent-code-requests/"+request.id,{
+method:"PUT",
+headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+body:JSON.stringify({status})
+});
+const answer=await result.json();
+if(!result.ok)throw new Error(answer.error||"تعذر تحديث الطلب");
+alert(answer.message||"تم تحديث الطلب");
+await loadParentCodeRequests();
+}catch(error){alert(error.message);}
+};
+item.appendChild(button);
+});
+}
+const deleteButton=document.createElement("button");
+deleteButton.className="deleteButton";
+deleteButton.textContent="حذف الطلب";
+deleteButton.onclick=async()=>{
+if(!confirm("هل أنت متأكد من حذف طلب ولي الأمر للطالب "+request.student_name+"؟"))return;
+deleteButton.disabled=true;
+try{
+const token=await auth.currentUser.getIdToken();
+const result=await fetch(API_URL+"/parent-code-requests/"+request.id,{
+method:"DELETE",headers:{Authorization:"Bearer "+token}
+});
+const answer=await result.json();
+if(!result.ok)throw new Error(answer.error||"تعذر حذف الطلب");
+alert(answer.message||"تم حذف الطلب بنجاح");
+await loadParentCodeRequests();
+}catch(error){deleteButton.disabled=false;alert(error.message);}
+};
+item.appendChild(deleteButton);
+requestsList.appendChild(item);
+});
+}catch(error){requestsList.textContent=error.message;}
 }
 
-$("refreshCodeRequests").addEventListener("click", loadParentCodeRequests);
-    $("loginForm").addEventListener("submit",async e=>{
+$("refreshCodeRequests").addEventListener("click",loadParentCodeRequests);
+
+$("loginForm").addEventListener("submit",async e=>{
 e.preventDefault();
 $("loginButton").disabled=true;
 $("message").textContent="جارٍ التحقق من الحساب...";
 $("studentsPanel").classList.add("hidden");
 $("notificationsPanel").classList.add("hidden");
 $("announcementsPanel").classList.add("hidden");
-
+$("parentCodeRequestsPanel").classList.add("hidden");
 try{
 const result=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
 const token=await result.user.getIdToken(true);
-
 const r=await fetch(API_URL+"/auth/role",{
-method:"POST",
-headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
-body:"{}"
+method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:"{}"
 });
-
 const data=await r.json();
-
 if(!r.ok||!data.authorized){
 await signOut(auth);
 throw Error(data.message||data.error||"لم يتم منح الحساب صلاحية.");
 }
-
 $("loginForm").classList.add("hidden");
 $("dashboard").classList.remove("hidden");
 $("studentsPanel").classList.remove("hidden");
 $("notificationsPanel").classList.remove("hidden");
 $("announcementsPanel").classList.remove("hidden");
 $("parentCodeRequestsPanel").classList.remove("hidden");
-  
 $("welcome").textContent="مرحباً بك: "+result.user.email;
 $("role").textContent=data.role==="manager"?"الصلاحية: مدير النظام":"الصلاحية: موظف";
 $("message").textContent=data.message||"تم تسجيل الدخول بنجاح.";
-
 await loadStudents();
 await loadNotifications();
 await loadAnnouncements();
-
+await loadParentCodeRequests();
 }catch(e){
 console.error(e);
 $("message").textContent=e.message;
-}finally{
-$("loginButton").disabled=false;
-}
+}finally{$("loginButton").disabled=false;}
 });
 
 $("studentForm").addEventListener("submit",async e=>{
 e.preventDefault();
-
 const data={
 student_number:editingId!==null?$("studentNumber").value.trim():($("studentNumber").value.trim()||nextStudentNumber()),
 student_name:$("studentName").value.trim(),
@@ -589,50 +500,47 @@ department:$("studentDepartment").value.trim(),
 stage:$("studentStage").value.trim(),
 section:$("studentSection").value.trim()
 };
-
 if(!data.student_number||!data.student_name)return alert("يرجى إدخال الاسم الكامل.");
-
 const duplicate=currentStudents.find(s=>
 String(s.student_number||"")===data.student_number&&String(s.id)!==String(editingId)
 );
-
 if(duplicate)return alert("هذا الرقم المدرسي مسجل لطالب آخر.");
 
-$("saveStudent").disabled=true;
+const normalizedName=normalizeStudentName(data.student_name);
+const duplicateName=currentStudents.find(s=>
+normalizeStudentName(fullStudentName(s))===normalizedName&&
+String(s.id)!==String(editingId)
+);
+if(duplicateName&&!confirm(
+"تنبيه: يوجد طالب آخر بالاسم نفسه ("+fullStudentName(duplicateName)+"). إذا كانا طالبين مختلفين يمكنك المتابعة. هل تريد المتابعة؟"
+))return;
 
+$("saveStudent").disabled=true;
 try{
 if(editingId!==null)await apiRequest("/students/"+editingId,"PUT",data);
 else await apiRequest("/students","POST",data);
-
 resetStudentForm();
 await loadStudents();
 $("studentMessage").textContent="تم حفظ بيانات الطالب بنجاح.";
-
 }catch(e){
 alert("تعذر الحفظ: "+e.message);
 $("studentMessage").textContent="تعذر الحفظ: "+e.message;
-}finally{
-$("saveStudent").disabled=false;
-}
+}finally{$("saveStudent").disabled=false;}
 });
 
 $("cancelEdit").onclick=()=>{
 resetStudentForm();
 $("studentMessage").textContent="تم إلغاء التعديل.";
 };
-
 $("refreshStudents").onclick=loadStudents;
-
 ["searchStudent","filterDepartment","filterStage","filterSection"].forEach(id=>
 $(id).addEventListener(id==="searchStudent"?"input":"change",renderStudents)
 );
 
 // Excel import/export uses SheetJS loaded on demand.
 let xlsxLoading=null;
-
 async function ensureXLSX(){
 if(window.XLSX)return window.XLSX;
-
 if(!xlsxLoading){
 xlsxLoading=new Promise((resolve,reject)=>{
 const s=document.createElement("script");
@@ -644,22 +552,18 @@ document.head.append(s);
 }
 return xlsxLoading;
 }
-
 $("importButton").onclick=()=>$("excelFile").click();
 
 $("excelFile").onchange=async e=>{
 const file=e.target.files[0];
 if(!file)return;
-
 try{
 const XLSX=await ensureXLSX();
 const data=await file.arrayBuffer();
 const wb=XLSX.read(data,{type:"array"});
 const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
-
 if(!rows.length)throw Error("الملف لا يحتوي على بيانات.");
 if(rows.length>500)throw Error("الحد الأقصى للاستيراد هو 500 طالب في المرة الواحدة.");
-
 const get=(r,names)=>{
 for(const n of names){
 const key=Object.keys(r).find(k=>String(k).trim().toLowerCase()===n.toLowerCase());
@@ -667,9 +571,9 @@ if(key!==undefined)return String(r[key]??"").trim();
 }
 return "";
 };
-
 const students=rows.map(r=>{
 const studentName=get(r,[
+"الاسم الثلاثي للطالب",
 "الاسم الكامل",
 "اسم الطالب وولي الأمر",
 "اسم الطالب",
@@ -678,15 +582,8 @@ const studentName=get(r,[
 "student name",
 "name"
 ]);
-
-const parentName=get(r,[
-"اسم ولي الأمر",
-"ولي الأمر",
-"parent_name",
-"parent name"
-]);
-
-return {
+const parentName=get(r,["اسم ولي الأمر","ولي الأمر","parent_name","parent name"]);
+return{
 student_number:get(r,["الرقم المدرسي","رقم الطالب","student_number","student number","رقم مدرسي"]),
 student_name:mergeNames(studentName,parentName),
 parent_name:"",
@@ -696,9 +593,7 @@ stage:get(r,["المرحلة","stage"]),
 section:get(r,["الشعبة","section"])
 };
 });
-
 const seen=new Set(students.map(s=>s.student_number).filter(Boolean));
-
 for(let i=0;i<students.length;i++){
 const s=students[i];
 if(!s.student_name)throw Error(`الصف ${i+2}: الاسم الكامل مطلوب.`);
@@ -710,27 +605,50 @@ throw Error(`الرقم المدرسي ${s.student_number} مكرر داخل ا�
 }
 }
 
+// تحذير الأسماء المكررة في الملف أو مع السجلات الموجودة.
+const duplicateNameWarnings=[];
+const warningKeys=new Set();
+const addNameWarning=(name,otherName,number,otherNumber)=>{
+const key=[normalizeStudentName(name),String(number||""),String(otherNumber||"")].sort().join("|");
+if(!warningKeys.has(key)){
+warningKeys.add(key);
+duplicateNameWarnings.push("الاسم: "+name+" (الرقم المدرسي: "+(number||"غير محدد")+")");
+}
+};
+students.forEach((s,index)=>{
+const normalized=normalizeStudentName(s.student_name);
+if(!normalized)return;
+const existing=currentStudents.find(old=>
+normalizeStudentName(fullStudentName(old))===normalized&&
+String(old.student_number||"")!==String(s.student_number||"")
+);
+if(existing)addNameWarning(s.student_name,fullStudentName(existing),s.student_number,existing.student_number);
+const previous=students.slice(0,index).find(old=>
+normalizeStudentName(old.student_name)===normalized&&
+String(old.student_number||"")!==String(s.student_number||"")
+);
+if(previous)addNameWarning(s.student_name,previous.student_name,s.student_number,previous.student_number);
+});
+if(duplicateNameWarnings.length&&!confirm(
+"تنبيه: توجد أسماء طلبة مكررة في ملف Excel أو في قاعدة البيانات:\n"+
+duplicateNameWarnings.join("\n")+
+"\nإذا كان الطلبة مختلفين يمكنك المتابعة. هل تريد المتابعة؟"
+))return;
+
 if(!confirm(`سيتم إرسال ${students.length} سجل. سيُحدّث الطالب الموجود عند تطابق الرقم المدرسي، وتُضاف الأرقام الجديدة. متابعة؟`))return;
-
 $("studentMessage").textContent="جارٍ استيراد البيانات...";
-
 const result=await apiRequest("/students/import","POST",{students});
 await loadStudents();
-
 alert(result.message||`اكتمل الاستيراد. المضاف: ${result.added??"-"}، المحدّث: ${result.updated??"-"}`);
-
 }catch(err){
 alert("تعذر استيراد الملف: "+err.message);
 $("studentMessage").textContent="تعذر الاستيراد: "+err.message;
-}finally{
-e.target.value="";
-}
+}finally{e.target.value="";}
 };
 
 $("exportButton").onclick=async()=>{
 try{
 const XLSX=await ensureXLSX();
-
 const rows=currentStudents.map(s=>({
 "الرقم المدرسي":s.student_number||"",
 "الاسم الكامل":fullStudentName(s),
@@ -739,87 +657,49 @@ const rows=currentStudents.map(s=>({
 "المرحلة":s.stage||"",
 "الشعبة":s.section||""
 }));
-
 const ws=XLSX.utils.json_to_sheet(rows);
 const wb=XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb,ws,"الطلبة");
 XLSX.writeFile(wb,"طلبة_إعدادية_الحرية_المهنية.xlsx");
-
-}catch(e){
-alert("تعذر تصدير Excel: "+e.message);
-}
+}catch(e){alert("تعذر تصدير Excel: "+e.message);}
 };
 
 // إرسال التبليغ وعرض تفاصيل نتيجة إشعار الهاتف.
 $("notificationForm").addEventListener("submit",async e=>{
 e.preventDefault();
-
 const selected=$("notificationStudent").value;
 const text=$("notificationText").value.trim();
-
 if(!selected||!text)return alert("يرجى اختيار الطالب وكتابة التبليغ.");
-
 const all=selected==="all";
-
 if(all&&!confirm("سيتم إرسال التبليغ إلى جميع الطلبة. هل أنت متأكد؟"))return;
-
 $("sendNotification").disabled=true;
 $("noticeMessage").textContent="جارٍ إرسال التبليغ...";
-
 try{
-const result=await apiRequest(
-"/notifications",
-"POST",
-all?{all:true,message:text}:{student_id:Number(selected),message:text}
-);
-
+const result=await apiRequest("/notifications","POST",
+all?{all:true,message:text}:{student_id:Number(selected),message:text});
 $("notificationForm").reset();
 await loadNotifications();
-
 const details=[];
 details.push(result.message||"تم حفظ التبليغ بنجاح.");
-
-if(result.count!==undefined){
-details.push("عدد التبليغات: "+result.count);
-}
-
-if(result.push_attempted!==undefined){
-details.push("عدد الأجهزة التي جرت محاولة الإرسال إليها: "+result.push_attempted);
-}
-
-if(result.push_sent!==undefined){
-details.push("عدد الإشعارات التي قبلتها خدمة Firebase: "+result.push_sent);
-}
-
-if(result.push_error){
-details.push("سبب تعذر الإرسال: "+result.push_error);
-}
-
+if(result.count!==undefined)details.push("عدد التبليغات: "+result.count);
+if(result.push_attempted!==undefined)details.push("عدد الأجهزة التي جرت محاولة الإرسال إليها: "+result.push_attempted);
+if(result.push_sent!==undefined)details.push("عدد الإشعارات التي قبلتها خدمة Firebase: "+result.push_sent);
+if(result.push_error)details.push("سبب تعذر الإرسال: "+result.push_error);
 if(Array.isArray(result.push_failures)&&result.push_failures.length){
 details.push("تفاصيل أخطاء الإرسال:");
-result.push_failures.forEach((failure,index)=>{
-details.push((index+1)+". "+String(failure));
-});
+result.push_failures.forEach((failure,index)=>details.push((index+1)+". "+String(failure)));
 }
-
-if(result.push_attempted===0&&!result.push_error&&result.push_sent===undefined){
+if(result.push_attempted===0&&!result.push_error&&result.push_sent===undefined)
 details.push("لم يرجع الخادم تفاصيل إرسال إشعار الهاتف.");
-}
-
 if(result.push_attempted>0&&result.push_sent===0&&!result.push_error&&
-(!Array.isArray(result.push_failures)||!result.push_failures.length)){
+(!Array.isArray(result.push_failures)||!result.push_failures.length))
 details.push("لم يقبل Firebase أي طلب إرسال، ولم يوضح الخادم سبباً.");
-}
-
 $("noticeMessage").textContent=details.join("\n");
 alert(details.join("\n"));
-
 }catch(err){
 $("noticeMessage").textContent="تعذر إرسال التبليغ: "+err.message;
 alert(err.message);
-}finally{
-$("sendNotification").disabled=false;
-}
+}finally{$("sendNotification").disabled=false;}
 });
 
 function updateNotificationStats(a){
@@ -829,75 +709,44 @@ $("readNotifications").textContent=read;
 $("unreadNotifications").textContent=a.length-read;
 }
 
-// تحميل التبليغات مع زر حذف مستقل لكل تبليغ.
 async function loadNotifications(){
 try{
 $("noticeMessage").textContent="جارٍ تحميل التبليغات...";
-
 const r=await apiRequest("/notifications");
 const a=Array.isArray(r)?r:(r.notifications||r.results||[]);
-
 $("notificationsList").replaceChildren();
 updateNotificationStats(a);
-
-if(!a.length){
-$("notificationsList").textContent="لا توجد تبليغات مسجلة حالياً.";
-}
-
+if(!a.length)$("notificationsList").textContent="لا توجد تبليغات مسجلة حالياً.";
 a.forEach(n=>{
 const item=document.createElement("div");
 item.className="notice";
-
 const h=document.createElement("strong");
 h.textContent="الطالب: "+(n.student_name||"غير معروف");
-
 const p=document.createElement("p");
 p.textContent=n.message||"";
-
 const d=document.createElement("small");
 d.textContent="تاريخ الإرسال: "+(n.created_at||"غير محدد");
-
 const st=document.createElement("p");
-st.textContent=n.read_at
-?"الحالة: تمت القراءة"
-:"الحالة: لم تتم القراءة بعد";
-
+st.textContent=n.read_at?"الحالة: تمت القراءة":"الحالة: لم تتم القراءة بعد";
 const del=document.createElement("button");
 del.className="deleteButton";
 del.type="button";
 del.textContent="حذف التبليغ";
-
 del.onclick=async()=>{
 if(!confirm("هل أنت متأكد من حذف هذا التبليغ؟"))return;
-
 del.disabled=true;
-
 try{
-const result=await apiRequest(
-"/notifications/"+encodeURIComponent(n.id),
-"DELETE"
-);
-
+const result=await apiRequest("/notifications/"+encodeURIComponent(n.id),"DELETE");
 await loadNotifications();
 alert(result.message||"تم حذف التبليغ بنجاح.");
-
-}catch(e){
-del.disabled=false;
-alert("تعذر حذف التبليغ: "+e.message);
-}
+}catch(e){del.disabled=false;alert("تعذر حذف التبليغ: "+e.message);}
 };
-
 item.append(h,p,d,st,del);
 $("notificationsList").append(item);
 });
-
 $("noticeMessage").textContent="تم تحميل سجل التبليغات.";
-
-}catch(e){
-$("noticeMessage").textContent="تعذر تحميل التبليغات: "+e.message;
+}catch(e){$("noticeMessage").textContent="تعذر تحميل التبليغات: "+e.message;}
 }
-}
-
 $("refreshNotifications").onclick=loadNotifications;
 
 // تحميل إعلانات المدرسة
@@ -908,112 +757,72 @@ const result=await apiRequest("/announcements");
 const announcements=result.announcements||[];
 const list=$("announcementsList");
 list.replaceChildren();
-
-if(!announcements.length){
-list.textContent="لا توجد إعلانات منشورة حالياً.";
-}
-
+if(!announcements.length)list.textContent="لا توجد إعلانات منشورة حالياً.";
 announcements.forEach(a=>{
 const item=document.createElement("div");
 item.className="notice";
-
 const title=document.createElement("strong");
 title.textContent=a.title||"";
-
 const content=document.createElement("p");
 content.textContent=a.content||"";
-
 const date=document.createElement("small");
 date.textContent="تاريخ النشر: "+(a.created_at||"");
-
 const del=document.createElement("button");
 del.className="deleteButton";
 del.type="button";
 del.textContent="حذف الإعلان";
-
 del.onclick=async()=>{
 if(!confirm("هل تريد حذف هذا الإعلان؟"))return;
 del.disabled=true;
-
 try{
-const r=await apiRequest(
-"/announcements/"+encodeURIComponent(a.id),
-"DELETE"
-);
+const r=await apiRequest("/announcements/"+encodeURIComponent(a.id),"DELETE");
 await loadAnnouncements();
 alert(r.message||"تم حذف الإعلان.");
-}catch(e){
-del.disabled=false;
-alert("تعذر حذف الإعلان: "+e.message);
-}
+}catch(e){del.disabled=false;alert("تعذر حذف الإعلان: "+e.message);}
 };
-
 item.append(title,content,date,del);
 list.append(item);
 });
-
 $("announcementMessage").textContent="تم تحميل الإعلانات.";
-}catch(e){
-$("announcementMessage").textContent="تعذر تحميل الإعلانات: "+e.message;
-}
+}catch(e){$("announcementMessage").textContent="تعذر تحميل الإعلانات: "+e.message;}
 }
 
 // نشر إعلان جديد
 $("announcementForm").addEventListener("submit",async e=>{
 e.preventDefault();
-
 const title=$("announcementTitle").value.trim();
 const content=$("announcementContent").value.trim();
-
-if(!title||!content){
-return alert("يرجى إدخال عنوان الإعلان ومحتواه.");
-}
-
+if(!title||!content)return alert("يرجى إدخال عنوان الإعلان ومحتواه.");
 $("publishAnnouncement").disabled=true;
 $("announcementMessage").textContent="جارٍ نشر الإعلان...";
-
 try{
-const result=await apiRequest(
-"/announcements",
-"POST",
-{title,content}
-);
-
+const result=await apiRequest("/announcements","POST",{title,content});
 $("announcementForm").reset();
 await loadAnnouncements();
-
 $("announcementMessage").textContent=result.message||"تم نشر الإعلان بنجاح.";
-}catch(e){
-$("announcementMessage").textContent="تعذر نشر الإعلان: "+e.message;
-}finally{
-$("publishAnnouncement").disabled=false;
-}
+}catch(e){$("announcementMessage").textContent="تعذر نشر الإعلان: "+e.message;}
+finally{$("publishAnnouncement").disabled=false;}
 });
-
 $("refreshAnnouncements").onclick=loadAnnouncements;
 
 $("logoutButton").onclick=async()=>{
 await signOut(auth);
-
 $("loginForm").reset();
 $("loginForm").classList.remove("hidden");
 $("dashboard").classList.add("hidden");
 $("studentsPanel").classList.add("hidden");
 $("notificationsPanel").classList.add("hidden");
 $("announcementsPanel").classList.add("hidden");
-
+$("parentCodeRequestsPanel").classList.add("hidden");
 $("studentsList").replaceChildren();
 $("notificationsList").replaceChildren();
 $("announcementsList").replaceChildren();
+$("codeRequestsList").replaceChildren();
+$("codeRequestsMessage").textContent="طلبات أولياء الأمور";
 $("announcementForm").reset();
-
 currentStudents=[];
 editingId=null;
-
-["totalNotifications","readNotifications","unreadNotifications"].forEach(id=>
-$(id).textContent="0"
-);
-
+["totalNotifications","readNotifications","unreadNotifications"].forEach(id=>$(id).textContent="0");
 $("message").textContent="تم تسجيل الخروج.";
 };
 </script>
