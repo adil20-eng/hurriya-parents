@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>إعدادية الحرية المهنية</title>
-  <meta name="theme-color" content="#174b70">
+<meta name="theme-color" content="#174b70">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="إعدادية الحرية المهنية">
@@ -30,7 +29,6 @@ body{
 }
 .hidden{display:none!important}
 
-/* الواجهة الرئيسية */
 .home{
   max-width:950px;
   margin:15px auto;
@@ -102,6 +100,7 @@ body{
 }
 .admin-btn{background:var(--navy)}
 .parent-btn{background:var(--green)}
+.hall-btn{background:#b88628}
 .home-btn:hover{opacity:.9}
 .announcements{
   margin:25px auto 10px;
@@ -127,7 +126,6 @@ body{
   display:inline-block;
 }
 
-/* بوابة ولي الأمر */
 #parentPortal{
   max-width:550px;
   margin:15px auto;
@@ -195,7 +193,6 @@ button:disabled{opacity:.6}
 
 <body>
 
-<!-- الواجهة الرئيسية -->
 <div class="home" id="homePage">
 
   <section class="hero">
@@ -223,13 +220,14 @@ button:disabled{opacity:.6}
   <section class="home-content">
     <h2 class="welcome">مرحباً بكم في بوابة إعدادية الحرية المهنية</h2>
     <p>منصة للتواصل ومتابعة الشؤون المدرسية والتبليغات.</p>
+
     <div style="margin:25px auto;padding:15px;background:#f8f7f1;border-radius:15px;max-width:350px">
-  <h3 style="color:#123653">تثبيت تطبيق المدرسة</h3>
-  <p>امسح الباركود لفتح بوابة المدرسة</p>
-  <img src="./hurriya-school-qr.png"
-       alt="باركود تطبيق المدرسة"
-       style="width:230px;max-width:100%;height:auto">
-</div>
+      <h3 style="color:#123653">تثبيت تطبيق المدرسة</h3>
+      <p>امسح الباركود لفتح بوابة المدرسة</p>
+      <img src="./hurriya-school-qr.png"
+           alt="باركود تطبيق المدرسة"
+           style="width:230px;max-width:100%;height:auto">
+    </div>
 
     <div class="buttons">
       <a class="home-btn admin-btn" href="admin.html">
@@ -239,12 +237,17 @@ button:disabled{opacity:.6}
       <button class="home-btn parent-btn" id="parentEntryBtn" type="button">
         دخول ولي الأمر
       </button>
+
+      <a class="home-btn hall-btn" href="exam-hall.html">
+        🏫 الاستعلام عن القاعة الامتحانية
+      </a>
     </div>
 
     <section class="announcements">
-  <h2>إعلانات المدرسة</h2>
-  <div id="homeAnnouncements">جارٍ تحميل الإعلانات...</div>
+      <h2>إعلانات المدرسة</h2>
+      <div id="homeAnnouncements">جارٍ تحميل الإعلانات...</div>
     </section>
+  </section>
 
   <footer class="footer">
     إعدادية الحرية المهنية<br>
@@ -256,7 +259,6 @@ button:disabled{opacity:.6}
 
 </div>
 
-<!-- بوابة ولي الأمر الحالية -->
 <div id="parentPortal" class="hidden">
 
   <button id="backHome" type="button">العودة إلى الواجهة الرئيسية</button>
@@ -303,7 +305,7 @@ const API = "https://hurriya-parents-api.adilhade20.workers.dev/";
 const STORAGE_KEY = "hurriya_parent_session";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBjXJf6wKPFCe51nQ9VS1lX6xlSPGfnbkI",
+  apiKey: "AIzaSyBjJXf6wKPFCe51nQ9VS1lX6xlSPGfnbkI",
   authDomain: "hurriya-parents.firebaseapp.com",
   projectId: "hurriya-parents",
   messagingSenderId: "892114702898",
@@ -659,11 +661,13 @@ async function restoreSession() {
 }
 
 restoreSession();
-  if ("serviceWorker" in navigator) {
+
+if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./firebase-messaging-sw.js")
     .catch(error => console.error("Service Worker:", error));
-  }
-  async function loadHomeAnnouncements() {
+}
+
+async function loadHomeAnnouncements() {
   const container = $("homeAnnouncements");
   if (!container) return;
 
@@ -707,14 +711,15 @@ restoreSession();
 
 loadHomeAnnouncements();
 </script>
-  <div style="text-align:center;margin:20px">
+
+<div style="text-align:center;margin:20px">
   <a href="request-code.html"
      style="display:inline-block;background:#1565c0;color:white;
      padding:14px 24px;border-radius:10px;text-decoration:none;
      font-size:18px;font-weight:bold">
     طلب رمز ولي الأمر
   </a>
-  </div>
+</div>
 
 </body>
 </html>
