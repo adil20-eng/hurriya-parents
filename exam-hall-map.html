@@ -194,8 +194,8 @@ $("logoutButton").addEventListener("click",async()=>{
  catch(error){alert("تعذر تسجيل الخروج: "+error.message);}
 });
 function returnToAdmin(){
- if(window.history.length>1){
-  window.history.back();
+ if(window.opener && !window.opener.closed){
+  window.close();
  }else{
   location.href="./admin.html";
  }
