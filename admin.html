@@ -1000,6 +1000,65 @@ examSeatEditingStudentId=null;
 ["totalNotifications","readNotifications","unreadNotifications","reportStudents","reportDepartments","reportStages","reportSections","reportNotifications","reportRead","reportUnread","reportAnnouncements","reportRequests","reportPending","reportApproved","reportRejected"].forEach(id=>$(id).textContent="0");
 $("reportUpdated").textContent="تُحدّث الإحصائيات عند تحميل البيانات.";
 };
+  // تقرير إحصائيات القاعات الامتحانية
+(function(){
+
+const heading=$("examSeatsPanel").querySelector("h2");
+
+heading.insertAdjacentHTML("afterend",`
+<div class="stats" id="examSeatStats">
+  <div class="stat">
+    <span>الطلبة الموزعون</span>
+    <strong id="examAssignedCount">0</strong>
+  </div>
+  <div class="stat">
+    <span>القاعات المستخدمة</span>
+    <strong id="examHallCount">0</strong>
+  </div>
+  <div class="stat">
+    <span>المقاعد المشغولة</span>
+    <strong id="examOccupiedCount">0</strong>
+  </div>
+  <div class="stat">
+    <span>الطلبة غير الموزعين</span>
+    <strong id="examUnassignedCount">0</strong>
+  </div>
+</div>
+`);
+
+function updateExamSeatStats(){
+
+const assignedIds=new Set(
+currentExamSeats.map(a=>String(a.student_id))
+);
+
+const halls=new Set(
+currentExamSeats
+.map(a=>String(a.hall_number||"").trim())
+.filter(Boolean)
+);
+
+$("examAssignedCount").textContent=assignedIds.size;
+$("examHallCount").textContent=halls.size;
+$("examOccupiedCount").textContent=currentExamSeats.length;
+
+$("examUnassignedCount").textContent=
+currentStudents.filter(s=>!assignedIds.has(String(s.id))).length;
+
+}
+
+const originalLoadExamSeats=loadExamSeats;
+
+loadExamSeats=async function(){
+await originalLoadExamSeats();
+updateExamSeatStats();
+};
+
+$("refreshExamSeats").onclick=loadExamSeats;
+
+updateExamSeatStats();
+
+})();
 </script>
 </body>
 </html>
