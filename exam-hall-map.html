@@ -193,8 +193,15 @@ $("logoutButton").addEventListener("click",async()=>{
  try{await signOut(auth);location.href="./admin.html";}
  catch(error){alert("تعذر تسجيل الخروج: "+error.message);}
 });
-$("backButton").addEventListener("click",()=>location.href="./admin.html");
-$("backFromLoading").addEventListener("click",()=>location.href="./admin.html");
+function returnToAdmin(){
+ if(window.history.length>1){
+  window.history.back();
+ }else{
+  location.href="./admin.html";
+ }
+}
+$("backButton").addEventListener("click",returnToAdmin);
+$("backFromLoading").addEventListener("click",returnToAdmin);
 </script>
 </body>
 </html>
