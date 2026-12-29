@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#174b70">
+<title>الاستعلام عن القاعة الامتحانية</title>
+<style>
+*{box-sizing:border-box}
+body{
+font-family:Arial,sans-serif;
+background:#f1f4f8;
+margin:0;
+padding:20px;
+text-align:center;
+color:#17334a
+}
+.container{
+max-width:500px;
+margin:45px auto;
+background:white;
+padding:25px 18px;
+border-radius:16px;
+box-shadow:0 4px 18px #0001
+}
+h2{color:#174b70;margin-top:10px}
+p{line-height:1.8;color:#555}
+input{
+width:100%;
+padding:15px;
+margin:15px 0;
+border:1px solid #ccc;
+border-radius:9px;
+font-size:17px;
+text-align:center
+}
+button{
+width:100%;
+padding:15px;
+background:#174b70;
+color:white;
+border:0;
+border-radius:9px;
+font-size:17px;
+cursor:pointer
+}
+button:disabled{opacity:.6}
+#result{
+margin-top:20px;
+padding:15px;
+border-radius:10px;
+line-height:2;
+display:none
+}
+.success{background:#e8f5e9;color:#17652a}
+.error{background:#ffebee;color:#b71c1c}
+.number{
+font-size:27px;
+font-weight:bold;
+color:#174b70
+}
+.home{
+display:inline-block;
+margin-top:20px;
+color:#174b70;
+text-decoration:none
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<div style="font-size:48px">🏫</div>
+
+<h2>الاستعلام عن القاعة الامتحانية</h2>
+
+<p>
+أدخل الاسم الثلاثي للطالب كما هو مسجل في المدرسة لمعرفة رقم القاعة والمقعد.
+</p>
+
+<form id="lookupForm">
+<input
+id="studentName"
+type="text"
+placeholder="اكتب الاسم الثلاثي للطالب"
+required
+autocomplete="name"
+>
+<button id="searchBtn" type="submit">
+استعلام عن القاعة
+</button>
+</form>
+
+<div id="result"></div>
+
+<a class="home" href="index.html">العودة إلى الصفحة الرئيسية</a>
+</div>
+
+<script>
+const API = "https://hurriya-parents-api.adilhade20.workers.dev";
+
+const form = document.getElementById("lookupForm");
+const result = document.getElementById("result");
+const button = document.getElementById("searchBtn");
+
+form.addEventListener("submit", async function(e){
+e.preventDefault();
+
+const studentName = document.getElementById("studentName").value.trim();
+
+if(!studentName){
+showMessage("يرجى كتابة اسم الطالب","error");
+return;
+}
+
+button.disabled = true;
+button.textContent = "جارٍ البحث...";
+result.style.display = "none";
+
+try{
+const response = await fetch(API + "/exam-hall/lookup",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+student_name:studentName
+})
+});
+
+const data = await response.json();
+
+if(response.ok && data.success){
+result.className = "success";
+result.innerHTML = `
+<strong>تم العثور على بيانات الطالب</strong>
+<br>
+رقم القاعة:
+<div class="number"></div>
+رقم المقعد:
+<div class="number"></div>
+`;
+const numbers = result.querySelectorAll(".number");
+numbers[0].textContent = data.hall_number;
+numbers[1].textContent = data.seat_number;
+result.style.display = "block";
+}
+else if(response.status === 409){
+showMessage("يوجد أكثر من طالب بالاسم نفسه. يرجى مراجعة إدارة المدرسة.","error");
+}
+else if(response.status === 404){
+showMessage("لم يتم العثور على الطالب أو لم يتم توزيع قاعته بعد. تأكد من الاسم وراجِع الإدارة.","error");
+}
+else{
+showMessage(data.error || data.message || "تعذر إجراء الاستعلام. حاول مرة أخرى.","error");
+}
+
+}catch(error){
+showMessage("تعذر الاتصال بالخدمة. تحقق من اتصال الإنترنت وحاول مجدداً.","error");
+}
+
+button.disabled = false;
+button.textContent = "استعلام عن القاعة";
+});
+
+function showMessage(message,type){
+result.className = type;
+result.textContent = message;
+result.style.display = "block";
+}
+</script>
+
+</body>
+</html>
