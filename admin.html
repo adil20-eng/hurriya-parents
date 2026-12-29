@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إدارة إعدادية الحرية المهنية</title>
 <style>
+html{scroll-behavior:smooth}
 body{font-family:Arial,sans-serif;background:#f1f4f8;margin:0;padding:15px;text-align:center}
 .box{background:#fff;max-width:850px;margin:20px auto;padding:20px;border-radius:14px;box-shadow:0 2px 12px #0002}
 input,button,select,textarea{width:100%;box-sizing:border-box;padding:12px;margin:7px 0;border-radius:7px;font-size:16px}
@@ -28,6 +29,42 @@ button:disabled{opacity:.6}
 .toolbar button{margin:0}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .small{font-size:13px;color:#555}
+
+/* شريط التنقل السريع */
+#adminNav{
+position:sticky;
+top:5px;
+z-index:9999;
+max-width:850px;
+margin:8px auto;
+padding:8px;
+background:#fff;
+border:1px solid #ddd;
+border-radius:12px;
+box-shadow:0 3px 12px #0002;
+display:grid;
+grid-template-columns:repeat(2,minmax(0,1fr));
+gap:6px;
+}
+#adminNav.hidden{display:none}
+#adminNav a{
+display:block;
+background:#176b45;
+color:white;
+text-decoration:none;
+padding:12px 5px;
+border-radius:8px;
+font-size:14px;
+font-weight:bold;
+}
+#adminNav a:last-child{background:#245b91}
+#studentsPanel,#notificationsPanel,
+#announcementsPanel,#parentCodeRequestsPanel{
+scroll-margin-top:125px;
+}
+@media(min-width:600px){
+#adminNav{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
@@ -47,6 +84,14 @@ button:disabled{opacity:.6}
 </div>
 <p id="message">يرجى تسجيل الدخول للمتابعة.</p>
 </div>
+
+<nav id="adminNav" class="hidden">
+<a href="#studentsPanel">👨‍🎓 الطلبة</a>
+<a href="#parentCodeRequestsPanel">🔑 طلبات الرموز</a>
+<a href="#notificationsPanel">📢 التبليغات</a>
+<a href="#announcementsPanel">📋 الإعلانات</a>
+<a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">⬆ العودة للأعلى</a>
+</nav>
 
 <div class="box hidden" id="studentsPanel">
 <h2>إدارة الطلبة</h2>
@@ -459,6 +504,7 @@ $("studentsPanel").classList.add("hidden");
 $("notificationsPanel").classList.add("hidden");
 $("announcementsPanel").classList.add("hidden");
 $("parentCodeRequestsPanel").classList.add("hidden");
+$("adminNav").classList.add("hidden");
 try{
 const result=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
 const token=await result.user.getIdToken(true);
@@ -472,6 +518,7 @@ throw Error(data.message||data.error||"لم يتم منح الحساب صلاح�
 }
 $("loginForm").classList.add("hidden");
 $("dashboard").classList.remove("hidden");
+$("adminNav").classList.remove("hidden");
 $("studentsPanel").classList.remove("hidden");
 $("notificationsPanel").classList.remove("hidden");
 $("announcementsPanel").classList.remove("hidden");
@@ -663,8 +710,7 @@ XLSX.utils.book_append_sheet(wb,ws,"الطلبة");
 XLSX.writeFile(wb,"طلبة_إعدادية_الحرية_المهنية.xlsx");
 }catch(e){alert("تعذر تصدير Excel: "+e.message);}
 };
-
-// إرسال التبليغ وعرض تفاصيل نتيجة إشعار الهاتف.
+  // إرسال التبليغ وعرض تفاصيل نتيجة إشعار الهاتف.
 $("notificationForm").addEventListener("submit",async e=>{
 e.preventDefault();
 const selected=$("notificationStudent").value;
@@ -810,6 +856,7 @@ await signOut(auth);
 $("loginForm").reset();
 $("loginForm").classList.remove("hidden");
 $("dashboard").classList.add("hidden");
+$("adminNav").classList.add("hidden");
 $("studentsPanel").classList.add("hidden");
 $("notificationsPanel").classList.add("hidden");
 $("announcementsPanel").classList.add("hidden");
