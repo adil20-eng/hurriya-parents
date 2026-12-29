@@ -25,7 +25,7 @@ border-radius:16px;
 box-shadow:0 4px 18px #0001
 }
 h2{color:#174b70;margin-top:10px}
-p{line-height:1.8;color:#555}
+p{line-height:1.9;color:#555}
 input{
 width:100%;
 padding:15px;
@@ -76,14 +76,15 @@ text-decoration:none
 <h2>الاستعلام عن القاعة الامتحانية</h2>
 
 <p>
-أدخل الاسم الثلاثي للطالب كما هو مسجل في المدرسة لمعرفة رقم القاعة والمقعد.
+أدخل اسم الطالب كاملاً كما هو مسجل في المدرسة.
+يمكن أن يكون الاسم ثلاثياً أو رباعياً حسب سجل الطالب.
 </p>
 
 <form id="lookupForm">
 <input
 id="studentName"
 type="text"
-placeholder="اكتب الاسم الثلاثي للطالب"
+placeholder="اكتب الاسم الكامل للطالب"
 required
 autocomplete="name"
 >
@@ -107,10 +108,12 @@ const button = document.getElementById("searchBtn");
 form.addEventListener("submit", async function(e){
 e.preventDefault();
 
-const studentName = document.getElementById("studentName").value.trim();
+const studentName = document.getElementById("studentName").value
+.trim()
+.replace(/\s+/g," ");
 
 if(!studentName){
-showMessage("يرجى كتابة اسم الطالب","error");
+showMessage("يرجى كتابة اسم الطالب كاملاً","error");
 return;
 }
 
@@ -150,7 +153,7 @@ else if(response.status === 409){
 showMessage("يوجد أكثر من طالب بالاسم نفسه. يرجى مراجعة إدارة المدرسة.","error");
 }
 else if(response.status === 404){
-showMessage("لم يتم العثور على الطالب أو لم يتم توزيع قاعته بعد. تأكد من الاسم وراجِع الإدارة.","error");
+showMessage("لم يتم العثور على الطالب أو لم يتم توزيع قاعته بعد. تأكد من كتابة الاسم كاملاً كما هو مسجل في المدرسة.","error");
 }
 else{
 showMessage(data.error || data.message || "تعذر إجراء الاستعلام. حاول مرة أخرى.","error");
