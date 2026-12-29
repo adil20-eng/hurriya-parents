@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -43,9 +42,23 @@ color:white;
 border:0;
 border-radius:9px;
 font-size:17px;
-cursor:pointer
+cursor:pointer;
+margin-top:8px
 }
 button:disabled{opacity:.6}
+#matches{
+margin-top:12px;
+display:none;
+text-align:right
+}
+.student-option{
+background:#f1f6fa;
+color:#174b70;
+border:1px solid #d5e1eb;
+margin:7px 0;
+text-align:right;
+font-size:16px
+}
 #result{
 margin-top:20px;
 padding:15px;
@@ -72,27 +85,27 @@ text-decoration:none
 
 <div class="container">
 <div style="font-size:48px">🏫</div>
-
 <h2>الاستعلام عن القاعة الامتحانية</h2>
 
 <p>
-أدخل اسم الطالب كاملاً كما هو مسجل في المدرسة.
-يمكن أن يكون الاسم ثلاثياً أو رباعياً حسب سجل الطالب.
+اكتب جزءاً من اسم الطالب، مثل الاسم الأول والثاني،
+ثم اختر اسمك الكامل من قائمة النتائج.
 </p>
 
 <form id="lookupForm">
 <input
 id="studentName"
 type="text"
-placeholder="اكتب الاسم الكامل للطالب"
+placeholder="مثال: يوسف حيدر"
 required
-autocomplete="name"
+autocomplete="off"
 >
 <button id="searchBtn" type="submit">
-استعلام عن القاعة
+البحث عن الاسم
 </button>
 </form>
 
+<div id="matches"></div>
 <div id="result"></div>
 
 <a class="home" href="index.html">العودة إلى الصفحة الرئيسية</a>
@@ -102,70 +115,116 @@ autocomplete="name"
 const API = "https://hurriya-parents-api.adilhade20.workers.dev";
 
 const form = document.getElementById("lookupForm");
+const input = document.getElementById("studentName");
 const result = document.getElementById("result");
+const matches = document.getElementById("matches");
 const button = document.getElementById("searchBtn");
 
 form.addEventListener("submit", async function(e){
 e.preventDefault();
 
-const studentName = document.getElementById("studentName").value
-.trim()
-.replace(/\s+/g," ");
+const query = input.value.trim().replace(/\s+/g," ");
 
-if(!studentName){
-showMessage("يرجى كتابة اسم الطالب كاملاً","error");
+if(query.length < 3){
+showMessage("يرجى كتابة ثلاثة أحرف على الأقل.","error");
 return;
 }
 
 button.disabled = true;
 button.textContent = "جارٍ البحث...";
+matches.style.display = "none";
+matches.innerHTML = "";
 result.style.display = "none";
 
 try{
-const response = await fetch(API + "/exam-hall/lookup",{
+const response = await fetch(API + "/exam-hall/search",{
 method:"POST",
-headers:{
-"Content-Type":"application/json"
-},
-body:JSON.stringify({
-student_name:studentName
-})
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({query:query})
+});
+
+const data = await response.json();
+
+if(!response.ok){
+showMessage(data.error || "تعذر البحث عن الطلبة.","error");
+}
+else if(!data.students || data.students.length === 0){
+showMessage("لم نعثر على اسم مطابق. جرّب كتابة جزء آخر من الاسم.","error");
+}
+else{
+matches.innerHTML = "<strong>اختر اسمك الكامل من القائمة:</strong>";
+
+data.students.forEach(function(student){
+const option = document.createElement("button");
+option.type = "button";
+option.className = "student-option";
+option.textContent = student.student_name;
+option.addEventListener("click",function(){
+selectStudent(student.id);
+});
+matches.appendChild(option);
+});
+
+matches.style.display = "block";
+}
+
+}catch(error){
+showMessage("تعذر الاتصال بالخدمة. تحقق من الإنترنت وحاول مجدداً.","error");
+}
+
+button.disabled = false;
+button.textContent = "البحث عن الاسم";
+});
+
+async function selectStudent(studentId){
+matches.style.display = "none";
+result.style.display = "none";
+button.disabled = true;
+button.textContent = "جارٍ إظهار القاعة...";
+
+try{
+const response = await fetch(API + "/exam-hall/select",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({student_id:studentId})
 });
 
 const data = await response.json();
 
 if(response.ok && data.success){
 result.className = "success";
-result.innerHTML = `
-<strong>تم العثور على بيانات الطالب</strong>
-<br>
-رقم القاعة:
-<div class="number"></div>
-رقم المقعد:
-<div class="number"></div>
-`;
-const numbers = result.querySelectorAll(".number");
-numbers[0].textContent = data.hall_number;
-numbers[1].textContent = data.seat_number;
+result.innerHTML = "";
+
+const heading = document.createElement("strong");
+heading.textContent = "بيانات الطالب: " + data.student_name;
+
+const hallLabel = document.createElement("div");
+hallLabel.textContent = "رقم القاعة:";
+
+const hallNumber = document.createElement("div");
+hallNumber.className = "number";
+hallNumber.textContent = data.hall_number;
+
+const seatLabel = document.createElement("div");
+seatLabel.textContent = "رقم المقعد:";
+
+const seatNumber = document.createElement("div");
+seatNumber.className = "number";
+seatNumber.textContent = data.seat_number;
+
+result.append(heading,hallLabel,hallNumber,seatLabel,seatNumber);
 result.style.display = "block";
 }
-else if(response.status === 409){
-showMessage("يوجد أكثر من طالب بالاسم نفسه. يرجى مراجعة إدارة المدرسة.","error");
-}
-else if(response.status === 404){
-showMessage("لم يتم العثور على الطالب أو لم يتم توزيع قاعته بعد. تأكد من كتابة الاسم كاملاً كما هو مسجل في المدرسة.","error");
-}
 else{
-showMessage(data.error || data.message || "تعذر إجراء الاستعلام. حاول مرة أخرى.","error");
+showMessage(data.error || "تعذر إظهار بيانات القاعة.","error");
 }
-
 }catch(error){
-showMessage("تعذر الاتصال بالخدمة. تحقق من اتصال الإنترنت وحاول مجدداً.","error");
+showMessage("تعذر الاتصال بالخدمة. حاول مجدداً.","error");
 }
 
 button.disabled = false;
-button.textContent = "استعلام عن القاعة";
-});
+button.textContent = "البحث عن الاسم";
+}
 
 function showMessage(message,type){
 result.className = type;
