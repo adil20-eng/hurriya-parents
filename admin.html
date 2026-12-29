@@ -1267,6 +1267,46 @@ button.textContent="🖨️ طباعة جميع القاعات A4";
 button.style.background="#245b91";
 
 reports.insertBefore(button,list);
+  // زر تصدير توزيع القاعات إلى Excel
+const excelButton=document.createElement("button");
+excelButton.type="button";
+excelButton.textContent="📊 تصدير توزيع القاعات إلى Excel";
+excelButton.style.background="#16834a";
+excelButton.style.margin="8px";
+
+reports.insertBefore(excelButton,list);
+
+excelButton.onclick=function(){
+
+if(typeof XLSX==="undefined"){
+alert("مكتبة Excel غير متوفرة.");
+return;
+}
+
+if(!currentExamSeats.length){
+alert("لا توجد بيانات لتصديرها.");
+return;
+}
+
+const rows=currentExamSeats.map((s,i)=>({
+"ت":i+1,
+"اسم الطالب":s.student_name||"",
+"الرقم المدرسي":s.student_number||"",
+"رقم القاعة":s.hall_number||"",
+"رقم المقعد":s.seat_number||"",
+"القسم":s.department||"",
+"المرحلة":s.stage||"",
+"الشعبة":s.section||""
+}));
+
+const ws=XLSX.utils.json_to_sheet(rows);
+const wb=XLSX.utils.book_new();
+
+XLSX.utils.book_append_sheet(wb,ws,"توزيع القاعات");
+
+XLSX.writeFile(wb,"توزيع_القاعات_الامتحانية.xlsx");
+
+};
 
 button.onclick=function(){
 
