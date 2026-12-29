@@ -1381,6 +1381,61 @@ win.document.close();
 };
 
 })();
+ // تصدير توزيع جميع القاعات إلى Excel
+(function(){
+
+const reports=document.getElementById("examHallReports");
+if(!reports)return;
+
+const button=document.createElement("button");
+button.type="button";
+button.textContent="📊 تصدير توزيع القاعات إلى Excel";
+button.style.background="#16834a";
+button.style.margin="8px";
+
+reports.insertBefore(button,reports.firstChild);
+
+button.onclick=function(){
+
+if(typeof XLSX==="undefined"){
+alert("مكتبة Excel غير متوفرة حالياً.");
+return;
+}
+
+if(!Array.isArray(currentExamSeats)||!currentExamSeats.length){
+alert("لا توجد بيانات لتصديرها.");
+return;
+}
+
+const rows=currentExamSeats.map((s,i)=>({
+"ت":" "+(i+1),
+"اسم الطالب":s.student_name||"",
+"الرقم المدرسي":s.student_number||"",
+"رقم القاعة":s.hall_number||"",
+"رقم المقعد":s.seat_number||"",
+"القسم":s.department||"",
+"المرحلة":s.stage||"",
+"الشعبة":s.section||""
+}));
+
+const ws=XLSX.utils.json_to_sheet(rows);
+
+ws["!cols"]=[
+{wch:7},{wch:30},{wch:18},{wch:14},
+{wch:14},{wch:20},{wch:14},{wch:14}
+];
+
+const wb=XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb,ws,"توزيع القاعات");
+
+XLSX.writeFile(
+wb,
+"توزيع_القاعات_الامتحانية.xlsx"
+);
+
+};
+
+})(); 
 </script>
 </body>
 </html>
