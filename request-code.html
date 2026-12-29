@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -7,16 +6,78 @@
 <title>طلب رمز ولي الأمر</title>
 
 <style>
-body{font-family:Arial;background:#f1f4f8;margin:0;padding:20px;text-align:center}
-.box{background:white;max-width:450px;margin:50px auto;padding:25px;border-radius:14px;box-shadow:0 3px 15px #ccc}
-input,button{width:100%;box-sizing:border-box;padding:14px;margin:10px 0;border-radius:8px;font-size:17px}
-input{border:1px solid #bbb;text-align:right;direction:rtl}
-button{background:#1769aa;color:white;border:0;cursor:pointer}
-#result{margin-top:15px;line-height:1.8}
-.code-area{display:flex;gap:8px;align-items:center;margin-top:12px}
-.code-area input{flex:1;min-width:0;text-align:center;font-weight:bold;direction:ltr}
-.code-area button{width:auto;white-space:nowrap;margin:10px 0;background:#168447}
-#copyMessage{color:#168447;font-size:14px}
+body{
+font-family:Arial;
+background:#f1f4f8;
+margin:0;
+padding:20px;
+text-align:center
+}
+.box{
+background:white;
+max-width:450px;
+margin:35px auto;
+padding:25px;
+border-radius:14px;
+box-shadow:0 3px 15px #ccc
+}
+input,button{
+width:100%;
+box-sizing:border-box;
+padding:14px;
+margin:10px 0;
+border-radius:8px;
+font-size:17px
+}
+input{
+border:1px solid #bbb;
+text-align:right;
+direction:rtl
+}
+button{
+background:#1769aa;
+color:white;
+border:0;
+cursor:pointer
+}
+button:disabled{
+opacity:.6
+}
+#result{
+margin-top:15px;
+line-height:1.9;
+overflow-wrap:anywhere
+}
+.code-area{
+display:flex;
+gap:8px;
+align-items:center;
+margin-top:12px
+}
+.code-area input{
+flex:1;
+min-width:0;
+text-align:center;
+font-weight:bold;
+direction:ltr
+}
+.code-area button{
+width:auto;
+white-space:nowrap;
+margin:10px 0;
+background:#168447
+}
+#copyMessage{
+color:#168447;
+font-size:14px
+}
+.info{
+background:#eaf3fc;
+padding:12px;
+border-radius:8px;
+margin-top:15px;
+line-height:1.8
+}
 </style>
 </head>
 
@@ -28,22 +89,27 @@ button{background:#1769aa;color:white;border:0;cursor:pointer}
 
 <p>أدخل الاسم الثلاثي للطالب كما هو مسجل في المدرسة.</p>
 
-<div style="margin:15px 0">
+<div id="requestForm">
 <input id="studentName" placeholder="الاسم الثلاثي للطالب">
-</div>
 
-<div style="margin:15px 0">
 <input id="guardianName" placeholder="اسم ولي الأمر">
-</div>
 
-<div style="margin:15px 0">
 <input id="guardianPhone" type="tel" placeholder="رقم هاتف ولي الأمر">
+
+<button id="sendButton" onclick="sendRequest()">إرسال الطلب</button>
 </div>
 
-<button onclick="redeemCode()">التحقق من الموافقة واستلام الرمز</button>
-<button onclick="sendRequest()">إرسال الطلب</button>
+<button id="redeemButton" onclick="redeemCode()">
+التحقق من الموافقة واستلام الرمز
+</button>
 
 <div id="result"></div>
+
+<div class="info">
+إذا أرسلت طلباً سابقاً، لا ترسل طلباً جديداً.
+استخدم زر التحقق من الموافقة بعد عودتك إلى هذه الصفحة.
+</div>
+
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -63,9 +129,113 @@ const FIREBASE_CONFIG = {
 
 const VAPID_KEY = "BL1916OuZH0ChfOcrCwm_4dARMNkRnuZI1NcP6Y1TDItxpoP_su-oTcMAFcEQIMaVZNhLG9UfsvxdGTCprat-qM";
 
+const STORAGE = {
+  requestId: "parentCodeRequestId",
+  requestToken: "parentCodeRequestToken",
+  parentCode: "savedParentCode",
+  studentName: "savedStudentName",
+  guardianName: "savedGuardianName",
+  guardianPhone: "savedGuardianPhone"
+};
+
 let messaging = null;
 let serviceWorkerRegistration = null;
 let currentParentCode = "";
+
+function getSaved(key) {
+  try {
+    return localStorage.getItem(key) || "";
+  } catch (error) {
+    return "";
+  }
+}
+
+function saveValue(key, value) {
+  try {
+    localStorage.setItem(key, String(value));
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+function removeSaved(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function showSavedCode() {
+  const code = getSaved(STORAGE.parentCode);
+
+  if (!code) return false;
+
+  currentParentCode = code;
+  displayParentCode(code);
+  return true;
+}
+
+function displayParentCode(code) {
+  const result = document.getElementById("result");
+  result.innerHTML = "";
+
+  const heading = document.createElement("p");
+  heading.textContent = "تمت الموافقة! رمز ولي الأمر:";
+
+  const codeArea = document.createElement("div");
+  codeArea.className = "code-area";
+
+  const codeInput = document.createElement("input");
+  codeInput.id = "parentCodeDisplay";
+  codeInput.value = code;
+  codeInput.readOnly = true;
+
+  const copyButton = document.createElement("button");
+  copyButton.type = "button";
+  copyButton.textContent = "نسخ الرمز";
+  copyButton.onclick = copyParentCode;
+
+  const copyMessage = document.createElement("div");
+  copyMessage.id = "copyMessage";
+
+  codeArea.appendChild(codeInput);
+  codeArea.appendChild(copyButton);
+
+  result.appendChild(heading);
+  result.appendChild(codeArea);
+  result.appendChild(copyMessage);
+
+  document.getElementById("requestForm").style.display = "none";
+  document.getElementById("redeemButton").style.display = "none";
+}
+
+function restorePreviousRequest() {
+  const savedCode = getSaved(STORAGE.parentCode);
+
+  if (savedCode) {
+    showSavedCode();
+    return;
+  }
+
+  const requestId = getSaved(STORAGE.requestId);
+  const requestToken = getSaved(STORAGE.requestToken);
+
+  if (requestId && requestToken) {
+    document.getElementById("studentName").value =
+      getSaved(STORAGE.studentName);
+
+    document.getElementById("guardianName").value =
+      getSaved(STORAGE.guardianName);
+
+    document.getElementById("guardianPhone").value =
+      getSaved(STORAGE.guardianPhone);
+
+    document.getElementById("result").textContent =
+      "لديك طلب سابق محفوظ. لا ترسل طلباً جديداً. اضغط زر التحقق من الموافقة واستلام الرمز.";
+  }
+}
 
 async function initializeRequestMessaging() {
   if (!("serviceWorker" in navigator)) {
@@ -140,6 +310,19 @@ async function sendRequest() {
   const guardianName = document.getElementById("guardianName").value.trim();
   const guardianPhone = document.getElementById("guardianPhone").value.trim();
   const result = document.getElementById("result");
+  const sendButton = document.getElementById("sendButton");
+
+  if (getSaved(STORAGE.parentCode)) {
+    showSavedCode();
+    return;
+  }
+
+  if (getSaved(STORAGE.requestId) &&
+      getSaved(STORAGE.requestToken)) {
+    result.textContent =
+      "لديك طلب سابق محفوظ. لا ترسل طلباً جديداً. اضغط زر التحقق من الموافقة.";
+    return;
+  }
 
   if (name.length < 5) {
     result.textContent = "يرجى إدخال الاسم الثلاثي للطالب.";
@@ -156,6 +339,7 @@ async function sendRequest() {
     return;
   }
 
+  sendButton.disabled = true;
   result.textContent = "جارٍ إرسال الطلب...";
 
   try {
@@ -178,8 +362,23 @@ async function sendRequest() {
       return;
     }
 
-    sessionStorage.setItem("parentCodeRequestId", data.request_id);
-    sessionStorage.setItem("parentCodeRequestToken", data.request_token);
+    if (!data.request_id || !data.request_token) {
+      result.textContent =
+        "وصل رد غير مكتمل من الخادم. يرجى التواصل مع الإدارة قبل إعادة الطلب.";
+      return;
+    }
+
+    const saved1 = saveValue(STORAGE.requestId, data.request_id);
+    const saved2 = saveValue(STORAGE.requestToken, data.request_token);
+    saveValue(STORAGE.studentName, name);
+    saveValue(STORAGE.guardianName, guardianName);
+    saveValue(STORAGE.guardianPhone, guardianPhone);
+
+    if (!saved1 || !saved2) {
+      result.textContent =
+        "تم إرسال الطلب، لكن تعذر حفظ بيانات متابعته على الهاتف. لا ترسل طلباً آخر قبل مراجعة الإدارة.";
+      return;
+    }
 
     result.textContent =
       "تم استلام طلبك بنجاح. جارٍ تفعيل إشعارات الهاتف...";
@@ -191,31 +390,38 @@ async function sendRequest() {
       );
 
       result.textContent =
-        "تم استلام طلبك بنجاح وتفعيل إشعارات الهاتف. سيصلك إشعار عند موافقة الإدارة.";
+        "تم استلام طلبك وتفعيل إشعارات الهاتف. عند موافقة الإدارة ارجع إلى هذه الصفحة واضغط زر التحقق من الموافقة.";
     } catch (notificationError) {
       console.error(notificationError);
 
       result.textContent =
-        "تم استلام طلبك بنجاح، لكن لم يتم تفعيل إشعارات الهاتف. احتفظ بهذه الصفحة واستخدم زر التحقق من الموافقة لاستلام الرمز.";
+        "تم استلام طلبك بنجاح، لكن لم يتم تفعيل الإشعارات. بيانات طلبك محفوظة. ارجع إلى هذه الصفحة واضغط زر التحقق من الموافقة بعد مراجعة الإدارة.";
     }
 
   } catch (error) {
     console.error(error);
     result.textContent = "تعذر الاتصال بالخادم. حاول مرة أخرى.";
+  } finally {
+    sendButton.disabled = false;
   }
 }
 
 async function redeemCode() {
   const result = document.getElementById("result");
 
-  const requestId = sessionStorage.getItem("parentCodeRequestId");
-  const requestToken = sessionStorage.getItem("parentCodeRequestToken");
+  if (showSavedCode()) return;
+
+  const requestId = getSaved(STORAGE.requestId);
+  const requestToken = getSaved(STORAGE.requestToken);
 
   if (!requestId || !requestToken) {
-    result.textContent = "لم يتم العثور على طلب سابق في هذا المتصفح.";
+    result.textContent =
+      "لم يتم العثور على طلب سابق محفوظ في هذا الهاتف. إذا سبق أن أرسلت طلباً، يرجى مراجعة إدارة المدرسة وعدم إرسال طلب مكرر.";
     return;
   }
 
+  const redeemButton = document.getElementById("redeemButton");
+  redeemButton.disabled = true;
   result.textContent = "جارٍ التحقق من الموافقة...";
 
   try {
@@ -233,51 +439,41 @@ async function redeemCode() {
     const data = await response.json();
 
     if (!response.ok) {
-      result.textContent = data.error || "لم تتم الموافقة بعد.";
+      result.textContent =
+        data.error || "لم تتم الموافقة بعد. حاول مرة أخرى لاحقاً.";
       return;
     }
 
-    currentParentCode = String(data.parent_code || "");
+    const code = String(data.parent_code || "");
 
-    if (!currentParentCode) {
+    if (!code) {
       result.textContent = "لم يصل رمز ولي الأمر من الخادم.";
       return;
     }
 
-    result.innerHTML = "";
+    // حفظ الرمز فور استلامه حتى لا يضيع بعد إغلاق الصفحة
+    const saved = saveValue(STORAGE.parentCode, code);
 
-    const heading = document.createElement("p");
-    heading.textContent = "تمت الموافقة! رمز ولي الأمر:";
+    if (!saved) {
+      result.textContent =
+        "تم استلام الرمز، لكن تعذر حفظه على الهاتف. انسخه واحتفظ به الآن.";
+      currentParentCode = code;
+      displayParentCode(code);
+      return;
+    }
 
-    const codeArea = document.createElement("div");
-    codeArea.className = "code-area";
+    currentParentCode = code;
 
-    const codeInput = document.createElement("input");
-    codeInput.id = "parentCodeDisplay";
-    codeInput.value = currentParentCode;
-    codeInput.readOnly = true;
+    removeSaved(STORAGE.requestId);
+    removeSaved(STORAGE.requestToken);
 
-    const copyButton = document.createElement("button");
-    copyButton.type = "button";
-    copyButton.textContent = "نسخ الرمز";
-    copyButton.onclick = copyParentCode;
-
-    const copyMessage = document.createElement("div");
-    copyMessage.id = "copyMessage";
-
-    codeArea.appendChild(codeInput);
-    codeArea.appendChild(copyButton);
-
-    result.appendChild(heading);
-    result.appendChild(codeArea);
-    result.appendChild(copyMessage);
-
-    sessionStorage.removeItem("parentCodeRequestId");
-    sessionStorage.removeItem("parentCodeRequestToken");
+    displayParentCode(code);
 
   } catch (error) {
     console.error(error);
     result.textContent = "تعذر الاتصال بالخادم. حاول مرة أخرى.";
+  } finally {
+    redeemButton.disabled = false;
   }
 }
 
@@ -307,6 +503,8 @@ async function copyParentCode() {
     message.textContent = "حدد الرمز وانسخه يدوياً.";
   }
 }
+
+restorePreviousRequest();
 </script>
 
 </body>
