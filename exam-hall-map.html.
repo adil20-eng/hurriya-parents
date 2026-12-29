@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>خريطة القاعات الامتحانية - إعدادية الحرية المهنية</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#17202a;background:#f1f4f8}
+*{box-sizing:border-box}
+body{margin:0;padding:14px}
+.box{max-width:980px;margin:16px auto;background:#fff;padding:20px;border-radius:14px;box-shadow:0 2px 12px #0002}
+h1,h2,h3{text-align:center}
+h1{font-size:24px;margin:8px 0}
+h2{font-size:21px;color:#176b45;margin:8px 0}
+p{text-align:center}
+input,button{width:100%;padding:12px;margin:7px 0;border-radius:8px;font-size:16px}
+input{border:1px solid #bbb}
+button{border:0;background:#176b45;color:#fff;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
+.hidden{display:none!important}
+.muted{color:#666;font-size:13px}
+.hall{max-width:980px;margin:18px auto;background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 10px #0001}
+.hall-head{border-bottom:2px solid #176b45;padding-bottom:10px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px}
+.seat{border:1px solid #b9c7c0;border-radius:8px;padding:10px;min-height:90px;break-inside:avoid}
+.seat-no{display:inline-block;background:#176b45;color:#fff;border-radius:6px;padding:4px 9px;font-weight:bold;margin-bottom:6px}
+.student{font-weight:bold;margin:4px 0}
+.details{font-size:13px;color:#444;line-height:1.6}
+.status{white-space:pre-wrap;text-align:center;color:#245b91}
+.actions{max-width:980px;margin:12px auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions button{margin:0}
+@media(max-width:520px){body{padding:7px}.box,.hall{padding:12px}.grid{grid-template-columns:1fr 1fr}.seat{padding:8px;min-height:100px}.actions{grid-template-columns:1fr}}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff;padding:0}
+  .no-print,#loginBox{display:none!important}
+  #maps{display:block!important}
+  .hall{box-shadow:none;border:0;border-radius:0;margin:0;padding:0;max-width:none;break-after:page;page-break-after:always}
+  .hall:last-child{break-after:auto;page-break-after:auto}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .seat{min-height:76px;padding:7px;border:1px solid #777}
+  .seat-no{background:#eee;color:#000;border:1px solid #555}
+  h1{font-size:20px}h2{font-size:18px}
+}
+</style>
+</head>
+<body>
+<div class="box" id="loginBox">
+  <h1>إعدادية الحرية المهنية</h1>
+  <h2>خريطة القاعات الامتحانية</h2>
+  <p>سجّل الدخول بحساب المدير أو الموظف لعرض الخرائط وطباعتها.</p>
+  <form id="loginForm">
+    <input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="username" required>
+    <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password" required>
+    <button id="loginButton" type="submit">تسجيل الدخول</button>
+  </form>
+  <p id="message" class="status">يرجى تسجيل الدخول للمتابعة.</p>
+</div>
+
+<div id="content" class="hidden">
+  <div class="box no-print">
+    <h1>إعدادية الحرية المهنية</h1>
+    <h2>خريطة القاعات الامتحانية</h2>
+    <p id="welcome"></p>
+    <div class="actions">
+      <button id="refreshButton" type="button">تحديث البيانات</button>
+      <button id="printButton" type="button">طباعة جميع القاعات</button>
+      <button id="logoutButton" type="button">تسجيل الخروج</button>
+      <button id="backButton" type="button">العودة إلى الإدارة</button>
+    </div>
+    <p id="status" class="status">جارٍ تحميل البيانات...</p>
+    <p class="muted">تُعرض أرقام المقاعد كما هي محفوظة في نظام التوزيع، ولا تتم إضافة مقاعد غير مسجلة.</p>
+  </div>
+  <main id="maps"></main>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyBjXJf6wKPFCe51nQ9VS1lX6xlSPGfnbkI",
+  authDomain:"hurriya-parents.firebaseapp.com",
+  projectId:"hurriya-parents",
+  storageBucket:"hurriya-parents.firebasestorage.app",
+  messagingSenderId:"892114702898",
+  appId:"1:892114702898:web:d6f5ab4067b0c58055e22b"
+};
+const API_URL="https://hurriya-parents-api.adilhade20.workers.dev";
+const auth=getAuth(initializeApp(firebaseConfig));
+const $=id=>document.getElementById(id);
+
+async function apiRequest(path){
+  if(!auth.currentUser)throw Error("يرجى تسجيل الدخول من جديد.");
+  const token=await auth.currentUser.getIdToken();
+  const response=await fetch(API_URL+path,{headers:{Authorization:"Bearer "+token}});
+  let data;
+  try{data=await response.json()}catch{throw Error("استجابة الخادم ليست بصيغة JSON.");}
+  if(!response.ok)throw Error(data.message||data.error||"تعذر تحميل البيانات.");
+  return data;
+}
+function escapeHtml(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function compareNatural(a,b){
+  return String(a).localeCompare(String(b),"ar",{numeric:true,sensitivity:"base"});
+}
+function renderMaps(assignments){
+  const root=$("maps");
+  root.replaceChildren();
+  if(!assignments.length){
+    $("status").textContent="لا توجد مقاعد موزعة حالياً.";
+    return;
+  }
+  const halls=new Map();
+  assignments.forEach(row=>{
+    const hall=String(row.hall_number??"غير محدد");
+    if(!halls.has(hall))halls.set(hall,[]);
+    halls.get(hall).push(row);
+  });
+  [...halls.keys()].sort(compareNatural).forEach(hallNumber=>{
+    const rows=halls.get(hallNumber).slice().sort((a,b)=>compareNatural(a.seat_number,b.seat_number));
+    const section=document.createElement("section");
+    section.className="hall";
+    const header=document.createElement("header");
+    header.className="hall-head";
+    header.innerHTML=`<h1>إعدادية الحرية المهنية</h1><h2>خريطة القاعة رقم ${escapeHtml(hallNumber)}</h2><p>عدد المقاعد الموزعة: ${rows.length}</p>`;
+    const grid=document.createElement("div");
+    grid.className="grid";
+    rows.forEach(row=>{
+      const card=document.createElement("article");
+      card.className="seat";
+      card.innerHTML=`
+        <div class="seat-no">المقعد: ${escapeHtml(row.seat_number)}</div>
+        <div class="student">${escapeHtml(row.student_name||"اسم غير متوفر")}</div>
+        <div class="details">
+          الرقم المدرسي: ${escapeHtml(row.student_number||"غير محدد")}<br>
+          القسم: ${escapeHtml(row.department||"غير محدد")}<br>
+          المرحلة: ${escapeHtml(row.stage||"غير محدد")}<br>
+          الشعبة: ${escapeHtml(row.section||"غير محدد")}
+        </div>`;
+      grid.append(card);
+    });
+    section.append(header,grid);
+    root.append(section);
+  });
+  $("status").textContent=`تم تحميل ${assignments.length} طالباً موزعاً في ${halls.size} قاعة.`;
+}
+async function loadMaps(){
+  $("status").textContent="جارٍ تحميل بيانات القاعات...";
+  $("refreshButton").disabled=true;
+  try{
+    const result=await apiRequest("/exam-seats");
+    renderMaps(Array.isArray(result.assignments)?result.assignments:[]);
+  }catch(error){
+    $("status").textContent="تعذر تحميل الخرائط: "+error.message;
+  }finally{$("refreshButton").disabled=false;}
+}
+$("loginForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  $("loginButton").disabled=true;
+  $("message").textContent="جارٍ التحقق من الحساب...";
+  try{
+    const result=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+    const token=await result.user.getIdToken(true);
+    const response=await fetch(API_URL+"/auth/role",{
+      method:"POST",
+      headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+      body:"{}"
+    });
+    const roleData=await response.json();
+    if(!response.ok||!roleData.authorized||!["manager","employee"].includes(roleData.role)){
+      await signOut(auth);
+      throw Error(roleData.message||roleData.error||"هذا الحساب غير مخوّل لعرض خريطة القاعات.");
+    }
+    $("loginBox").classList.add("hidden");
+    $("content").classList.remove("hidden");
+    $("welcome").textContent="مرحباً بك: "+result.user.email+" — "+(roleData.role==="manager"?"مدير النظام":"موظف");
+    await loadMaps();
+  }catch(error){
+    $("message").textContent=error.message||"تعذر تسجيل الدخول.";
+  }finally{$("loginButton").disabled=false;}
+});
+$("refreshButton").addEventListener("click",loadMaps);
+$("printButton").addEventListener("click",()=>window.print());
+$("logoutButton").addEventListener("click",async()=>{
+  await signOut(auth);
+  $("content").classList.add("hidden");
+  $("loginBox").classList.remove("hidden");
+  $("loginForm").reset();
+  $("maps").replaceChildren();
+  $("message").textContent="تم تسجيل الخروج. يمكنك تسجيل الدخول مجدداً.";
+});
+$("backButton").addEventListener("click",()=>location.href="./admin.html");
+</script>
+</body>
+</html>
