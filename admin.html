@@ -581,7 +581,106 @@ $("examSeatMessage").textContent="تم إلغاء تعديل التوزيع.";
 
 $("refreshExamSeats").onclick=loadExamSeats;
 $("searchExamSeat").addEventListener("input",renderExamSeats);
+// إعدادات صفوف وأعمدة القاعات الامتحانية
+(function(){
+  const panel = $("examSeatsPanel");
+  const anchor = $("examSeatMessage");
+  if (!panel || !anchor) return;
 
+  const area = document.createElement("div");
+  area.className = "student";
+  area.innerHTML = `
+    <h3>⚙️ إعداد خريطة القاعة</h3>
+    <label for="layoutHallNumber">رقم القاعة</label>
+    <input id="layoutHallNumber" type="text" placeholder="مثال: 1 أو A">
+    <label for="layoutRowCount">عدد الصفوف</label>
+    <input id="layoutRowCount" type="number" min="1" max="30" value="5">
+    <label for="layoutColumnCount">عدد الأعمدة</label>
+    <input id="layoutColumnCount" type="number" min="1" max="30" value="6">
+    <button id="saveHallLayout" type="button">حفظ إعدادات القاعة</button>
+    <p id="hallLayoutMessage" class="small">الإعدادات تحفظ في قاعدة بيانات المدرسة وتظهر على الهواتف الأخرى.</p>
+    <div id="hallLayoutsList"></div>
+  `;
+  anchor.insertAdjacentElement("afterend", area);
+
+  const message = $("hallLayoutMessage");
+  const layoutsList = $("hallLayoutsList");
+
+  function showLayouts(layouts){
+    layoutsList.replaceChildren();
+    if (!layouts.length) {
+      layoutsList.textContent = "لا توجد إعدادات محفوظة للقاعات بعد.";
+      return;
+    }
+    layouts.forEach(layout => {
+      const row = document.createElement("div");
+      row.className = "notice";
+      row.textContent =
+        "القاعة " + layout.hall_number +
+        " — الصفوف: " + layout.row_count +
+        " — الأعمدة: " + layout.column_count;
+      const choose = document.createElement("button");
+      choose.type = "button";
+      choose.className = "editButton";
+      choose.textContent = "تحميل الإعدادات";
+      choose.onclick = () => {
+        $("layoutHallNumber").value = layout.hall_number;
+        $("layoutRowCount").value = layout.row_count;
+        $("layoutColumnCount").value = layout.column_count;
+        message.textContent = "تم تحميل إعدادات القاعة في الحقول. يمكنك تعديلها ثم الحفظ.";
+      };
+      row.appendChild(choose);
+      layoutsList.appendChild(row);
+    });
+  }
+
+  async function loadHallLayouts(){
+    try {
+      message.textContent = "جارٍ تحميل إعدادات القاعات...";
+      const result = await apiRequest("/exam-hall-layouts");
+      showLayouts(Array.isArray(result.layouts) ? result.layouts : []);
+      message.textContent = "تم تحميل إعدادات القاعات المحفوظة.";
+    } catch (error) {
+      message.textContent = "تعذر تحميل الإعدادات: " + error.message;
+    }
+  }
+
+  $("saveHallLayout").onclick = async () => {
+    const hall = $("layoutHallNumber").value.trim();
+    const rows = Number($("layoutRowCount").value);
+    const columns = Number($("layoutColumnCount").value);
+
+    if (!hall || !Number.isInteger(rows) || !Number.isInteger(columns) ||
+        rows < 1 || rows > 30 || columns < 1 || columns > 30) {
+      message.textContent = "أدخل رقم القاعة وعدداً صحيحاً للصفوف والأعمدة من 1 إلى 30.";
+      return;
+    }
+
+    const button = $("saveHallLayout");
+    button.disabled = true;
+    message.textContent = "جارٍ حفظ الإعدادات...";
+    try {
+      const result = await apiRequest("/exam-hall-layouts", "PUT", {
+        hall_number: hall,
+        row_count: rows,
+        column_count: columns
+      });
+      message.textContent = result.message || "تم حفظ إعدادات القاعة بنجاح.";
+      await loadHallLayouts();
+    } catch (error) {
+      message.textContent = "تعذر حفظ الإعدادات: " + error.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  const previousLoadExamSeatsForLayouts = loadExamSeats;
+  loadExamSeats = async function(){
+    await previousLoadExamSeatsForLayouts();
+    await loadHallLayouts();
+  };
+})();
+  
 // طلبات رموز أولياء الأمور
 const requestsList=$("codeRequestsList");
 
