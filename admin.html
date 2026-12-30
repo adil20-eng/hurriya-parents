@@ -1308,6 +1308,28 @@ const wb=XLSX.utils.book_new();
 
 XLSX.utils.book_append_sheet(wb,ws,"توزيع القاعات");
 
+// ورقة الإحصائيات
+const assignedIds=new Set(
+currentExamSeats.map(a=>String(a.student_id))
+);
+
+const halls=new Set(
+currentExamSeats
+.map(a=>String(a.hall_number||"").trim())
+.filter(Boolean)
+);
+
+const stats=[
+{"البيان":"إجمالي الطلبة","العدد":currentStudents.length},
+{"البيان":"الطلبة الموزعون","العدد":assignedIds.size},
+{"البيان":"القاعات المستخدمة","العدد":halls.size},
+{"البيان":"المقاعد المشغولة","العدد":currentExamSeats.length},
+{"البيان":"الطلبة غير الموزعين","العدد":currentStudents.filter(s=>!assignedIds.has(String(s.id))).length}
+];
+
+const statsSheet=XLSX.utils.json_to_sheet(stats);
+XLSX.utils.book_append_sheet(wb,statsSheet,"الإحصائيات");
+
 XLSX.writeFile(wb,"توزيع_القاعات_الامتحانية.xlsx");
 
 };
