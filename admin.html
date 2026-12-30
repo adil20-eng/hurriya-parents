@@ -1276,14 +1276,16 @@ excelButton.style.margin="8px";
 
 reports.insertBefore(excelButton,list);
 
-excelButton.onclick=function(){
+excelButton.onclick=async function(){
 
-if(!window.XLSX){
-alert("انتظر قليلاً ثم أعد المحاولة لتحميل مكتبة Excel.");
+let XLSX;
+
+try{
+XLSX=await ensureXLSX();
+}catch(error){
+alert(error.message);
 return;
 }
-
-const XLSX=window.XLSX;
 
 if(!currentExamSeats.length){
 alert("لا توجد بيانات لتصديرها.");
