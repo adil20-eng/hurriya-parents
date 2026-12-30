@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -24,6 +23,7 @@ button:disabled{opacity:.6}
 .secondary{background:#245b91}
 .excel{background:#217346}
 .all-print{background:#8a5700}
+.attendance-button{background:#245b91}
 .search-box{max-width:700px;margin:15px auto;padding:15px;background:#eef5f0;border-radius:10px}
 .search-box input{width:100%;padding:13px;border:1px solid #aaa;border-radius:8px;font-size:16px}
 .search-result{margin-top:12px}
@@ -45,10 +45,15 @@ button:disabled{opacity:.6}
 .overflow{margin-top:18px;padding:12px;border:2px solid #b7791f;border-radius:8px;background:#fff9e9}
 .overflow h3{color:#8a5700}
 .warning{color:#8a5700;text-align:center;font-size:13px}
+.duplicate-warning{margin:12px 0;padding:12px;background:#fff0f0;border:2px solid #b42318;border-radius:8px;color:#9b1c1c;text-align:right;line-height:1.8}
+.duplicate-warning strong{color:#9b1c1c}
+.hall-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.hall-actions button{margin:0}
 @media(max-width:600px){
  body{padding:6px}
  .box,.hall{padding:10px}
  .actions{grid-template-columns:1fr}
+ .hall-actions{grid-template-columns:1fr}
  .grid{gap:4px}
  .seat{min-height:90px;padding:5px 2px}
  .student{font-size:12px}
@@ -94,6 +99,7 @@ button:disabled{opacity:.6}
   <div class="actions">
    <button id="refreshButton" type="button">تحديث البيانات</button>
    <button id="printButton" type="button">طباعة جميع القاعات</button>
+   <button id="printAttendanceAllButton" type="button" class="attendance-button">طباعة قوائم حضور جميع القاعات</button>
    <button id="printAllCardsButton" type="button" class="all-print">طباعة بطاقات جميع الطلاب</button>
    <button id="exportButton" type="button" class="excel">تصدير خرائط القاعات إلى Excel</button>
    <button id="logoutButton" type="button" class="secondary">تسجيل الخروج</button>
@@ -178,6 +184,53 @@ function normalizeNumber(value){
  text=text.replace(/[۰-۹]/g,d=>persianDigits.indexOf(d));
  const number=Number(text);
  return Number.isInteger(number)&&number>0?number:null;
+}
+
+/* توحيد رقم المقعد عند فحص التكرار */
+function seatKey(value){
+ const number=normalizeNumber(value);
+ if(number!==null)return String(number);
+ return String(value??"").trim().toLowerCase();
+}
+
+/* اكتشاف المقاعد المكررة داخل القاعة نفسها */
+function findDuplicateSeats(assignments){
+ const groups=new Map();
+
+ assignments.forEach(student=>{
+  const hall=String(student.hall_number??"").trim().toLowerCase();
+  const seat=seatKey(student.seat_number);
+  if(!hall||!seat)return;
+
+  const key=hall+"::"+seat;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(student);
+ });
+
+ return [...groups.values()].filter(group=>group.length>1);
+}
+
+function duplicateGroupsForHall(hallNumber){
+ const hallRows=currentAssignments.filter(row=>
+  String(row.hall_number??"").trim()===String(hallNumber).trim()
+ );
+ return findDuplicateSeats(hallRows);
+}
+
+function duplicateWarningHTML(groups){
+ if(!groups.length)return "";
+
+ return `
+ <div class="duplicate-warning">
+  <strong>تنبيه: توجد مقاعد مكررة في هذه القاعة!</strong>
+  ${groups.map(group=>`
+   <div>
+    المقعد ${escapeHtml(group[0].seat_number)}:
+    ${group.map(s=>escapeHtml(s.student_name||"اسم غير متوفر")).join(" و ")}
+   </div>
+  `).join("")}
+  <p>يرجى مراجعة التوزيع من لوحة الإدارة وتصحيح التكرار.</p>
+ </div>`;
 }
 
 /* تصميم محتوى بطاقة الطالب */
@@ -297,18 +350,9 @@ function printAllStudentCards(){
  *{box-sizing:border-box}
  body{font-family:Arial,sans-serif;margin:0;padding:15px;background:#fff;color:#17202a}
  .card{
-  width:100%;
-  max-width:650px;
-  min-height:180mm;
-  margin:10px auto 20px;
-  border:3px solid #176b45;
-  border-radius:14px;
-  padding:22px;
-  break-after:page;
-  page-break-after:always;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
+  width:100%;max-width:650px;min-height:180mm;margin:10px auto 20px;
+  border:3px solid #176b45;border-radius:14px;padding:22px;
+  break-after:page;page-break-after:always;display:flex;flex-direction:column;justify-content:center;
  }
  .card:last-of-type{break-after:auto;page-break-after:auto}
  .school{text-align:center;border-bottom:2px solid #176b45;padding-bottom:15px}
@@ -328,16 +372,7 @@ function printAllStudentCards(){
  @media print{
   @page{size:A5 portrait;margin:10mm}
   body{padding:0}
-  .card{
-   width:100%;
-   max-width:none;
-   min-height:180mm;
-   margin:0;
-   border:3px solid #176b45;
-   break-after:page;
-   page-break-after:always;
-   break-inside:avoid;
-  }
+  .card{width:100%;max-width:none;min-height:180mm;margin:0;border:3px solid #176b45;break-after:page;page-break-after:always;break-inside:avoid}
   .card:last-of-type{break-after:auto;page-break-after:auto}
   .print-actions{display:none}
  }
@@ -350,6 +385,185 @@ function printAllStudentCards(){
   <button onclick="window.print()">طباعة جميع البطاقات</button>
  </div>
  ${cards}
+ </body>
+ </html>`);
+ printWindow.document.close();
+}
+
+/* إنشاء كشف حضور مستقل لكل قاعة */
+function attendancePageHTML(hallNumber,rows){
+ const sorted=rows.slice().sort((a,b)=>compareNatural(a.seat_number,b.seat_number));
+ const duplicates=findDuplicateSeats(sorted);
+
+ return `
+ <section class="attendance-page">
+  <header>
+   <h1>إعدادية الحرية المهنية</h1>
+   <h2>كشف حضور الطلبة للامتحانات</h2>
+   <h3>القاعة رقم: ${escapeHtml(hallNumber)}</h3>
+   <p>عدد الطلبة: ${sorted.length}</p>
+  </header>
+
+  ${duplicates.length?`
+   <div class="warning">
+    تنبيه: توجد مقاعد مكررة في هذه القاعة، يرجى مراجعة التوزيع.
+    ${duplicates.map(group=>`
+     <p>المقعد ${escapeHtml(group[0].seat_number)}:
+     ${group.map(s=>escapeHtml(s.student_name||"غير معروف")).join(" و ")}</p>
+    `).join("")}
+   </div>`:""}
+
+  <table>
+   <thead>
+    <tr>
+     <th>ت</th>
+     <th>اسم الطالب</th>
+     <th>الرقم المدرسي</th>
+     <th>رقم المقعد</th>
+     <th>التوقيع</th>
+    </tr>
+   </thead>
+   <tbody>
+    ${sorted.map((student,index)=>`
+     <tr>
+      <td>${index+1}</td>
+      <td class="name">${escapeHtml(student.student_name||"غير محدد")}</td>
+      <td>${escapeHtml(student.student_number||"غير محدد")}</td>
+      <td>${escapeHtml(student.seat_number||"غير محدد")}</td>
+      <td class="signature"></td>
+     </tr>
+    `).join("")}
+   </tbody>
+  </table>
+
+  <div class="signatures">
+   <span>مراقب القاعة: ....................................</span>
+   <span>التوقيع: ....................................</span>
+  </div>
+ </section>`;
+}
+
+/* طباعة كشف حضور قاعة واحدة */
+function printHallAttendance(hallNumber,rows){
+ const printWindow=window.open("","_blank","width=900,height=700");
+
+ if(!printWindow){
+  alert("تعذر فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مرة أخرى.");
+  return;
+ }
+
+ printWindow.document.open();
+ printWindow.document.write(`
+ <!DOCTYPE html>
+ <html lang="ar" dir="rtl">
+ <head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>كشف حضور القاعة ${escapeHtml(hallNumber)}</title>
+ <style>
+ *{box-sizing:border-box}
+ body{font-family:Arial,sans-serif;color:#17202a;margin:0;padding:15px;background:#fff}
+ .attendance-page{max-width:1000px;margin:auto}
+ header{text-align:center;margin-bottom:20px}
+ h1{font-size:22px;margin:5px}
+ h2{font-size:19px;margin:8px;color:#176b45}
+ h3{font-size:18px;margin:8px}
+ table{width:100%;border-collapse:collapse;margin-top:15px}
+ th,td{border:1px solid #333;padding:9px 6px;text-align:center;font-size:13px}
+ th{background:#e8f4ed}
+ td.name{text-align:right;font-weight:bold}
+ td.signature{height:38px;min-width:100px}
+ .signatures{display:flex;justify-content:space-between;gap:20px;margin-top:30px;font-size:14px}
+ .warning{border:2px solid #b42318;background:#fff0f0;color:#9b1c1c;padding:10px;margin:10px 0;text-align:center}
+ .print-actions{text-align:center;margin:15px}
+ button{padding:12px 25px;background:#176b45;color:#fff;border:0;border-radius:8px;font-size:16px}
+ @media print{
+  @page{size:A4 portrait;margin:10mm}
+  body{padding:0}
+  .print-actions{display:none}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+ }
+ </style>
+ </head>
+ <body>
+ ${attendancePageHTML(hallNumber,rows)}
+ <div class="print-actions">
+  <button onclick="window.print()">طباعة كشف الحضور</button>
+ </div>
+ </body>
+ </html>`);
+ printWindow.document.close();
+}
+
+/* طباعة كشوف جميع القاعات، كل قاعة في صفحة مستقلة */
+function printAllHallAttendance(){
+ const halls=new Map();
+
+ currentAssignments.forEach(student=>{
+  const hall=String(student.hall_number??"غير محدد");
+  if(!halls.has(hall))halls.set(hall,[]);
+  halls.get(hall).push(student);
+ });
+
+ if(!halls.size){
+  alert("لا توجد بيانات طلاب موزعين على القاعات.");
+  return;
+ }
+
+ const printWindow=window.open("","_blank","width=900,height=700");
+
+ if(!printWindow){
+  alert("تعذر فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مرة أخرى.");
+  return;
+ }
+
+ const pages=[...halls.keys()].sort(compareNatural).map(hall=>
+  attendancePageHTML(hall,halls.get(hall))
+ ).join("");
+
+ printWindow.document.open();
+ printWindow.document.write(`
+ <!DOCTYPE html>
+ <html lang="ar" dir="rtl">
+ <head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>كشوف حضور جميع القاعات</title>
+ <style>
+ *{box-sizing:border-box}
+ body{font-family:Arial,sans-serif;color:#17202a;margin:0;padding:15px;background:#fff}
+ .attendance-page{max-width:1000px;margin:0 auto 25px;break-after:page;page-break-after:always}
+ .attendance-page:last-of-type{break-after:auto;page-break-after:auto}
+ header{text-align:center;margin-bottom:20px}
+ h1{font-size:22px;margin:5px}
+ h2{font-size:19px;margin:8px;color:#176b45}
+ h3{font-size:18px;margin:8px}
+ table{width:100%;border-collapse:collapse;margin-top:15px}
+ th,td{border:1px solid #333;padding:9px 6px;text-align:center;font-size:13px}
+ th{background:#e8f4ed}
+ td.name{text-align:right;font-weight:bold}
+ td.signature{height:38px;min-width:100px}
+ .signatures{display:flex;justify-content:space-between;gap:20px;margin-top:30px;font-size:14px}
+ .warning{border:2px solid #b42318;background:#fff0f0;color:#9b1c1c;padding:10px;margin:10px 0;text-align:center}
+ .print-actions{text-align:center;margin:15px}
+ button{padding:12px 25px;background:#176b45;color:#fff;border:0;border-radius:8px;font-size:16px}
+ @media print{
+  @page{size:A4 portrait;margin:10mm}
+  body{padding:0}
+  .print-actions{display:none}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+ }
+ </style>
+ </head>
+ <body>
+ <div class="print-actions">
+  <h2>كشوف حضور جميع القاعات</h2>
+  <p>عدد القاعات: ${halls.size}</p>
+  <button onclick="window.print()">طباعة جميع كشوف الحضور</button>
+ </div>
+ ${pages}
  </body>
  </html>`);
  printWindow.document.close();
@@ -456,6 +670,7 @@ function createSeat(row,seatNumber){
 function renderHall(hallNumber,rows,layouts){
  const section=document.createElement("section");
  section.className="hall";
+
  const layout=findLayout(layouts,hallNumber);
  const rowCount=Number(layout?.row_count);
  const columnCount=Number(layout?.column_count);
@@ -477,11 +692,47 @@ function renderHall(hallNumber,rows,layouts){
   </div>`;
  section.append(header);
 
+ /* إظهار تحذير المقاعد المكررة */
+ const duplicates=duplicateGroupsForHall(hallNumber);
+ if(duplicates.length){
+  const warning=document.createElement("div");
+  warning.className="duplicate-warning";
+  warning.innerHTML=duplicateWarningHTML(duplicates);
+  section.append(warning);
+ }
+
+ /* أزرار القاعة */
+ const tools=document.createElement("div");
+ tools.className="hall-actions no-print";
+
+ const attendanceButton=document.createElement("button");
+ attendanceButton.type="button";
+ attendanceButton.className="attendance-button";
+ attendanceButton.textContent="طباعة كشف حضور هذه القاعة";
+ attendanceButton.addEventListener("click",()=>{
+  printHallAttendance(hallNumber,rows);
+ });
+
+ const mapPrintButton=document.createElement("button");
+ mapPrintButton.type="button";
+ mapPrintButton.textContent="طباعة خريطة هذه القاعة";
+ mapPrintButton.addEventListener("click",()=>{
+  const allHalls=[...document.querySelectorAll("#maps .hall")];
+  allHalls.forEach(el=>el.classList.add("hidden"));
+  section.classList.remove("hidden");
+  window.print();
+  allHalls.forEach(el=>el.classList.remove("hidden"));
+ });
+
+ tools.append(attendanceButton,mapPrintButton);
+ section.append(tools);
+
  if(!hasLayout){
   const message=document.createElement("p");
   message.className="warning";
   message.textContent="يرجى حفظ عدد الصفوف والأعمدة لهذه القاعة من لوحة الإدارة.";
   section.append(message);
+
   const oldGrid=document.createElement("div");
   oldGrid.className="grid";
   oldGrid.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";
@@ -522,10 +773,10 @@ function renderHall(hallNumber,rows,layouts){
   const extra=document.createElement("div");
   extra.className="overflow";
   const heading=document.createElement("h3");
-  heading.textContent="مقاعد خارج سعة الخريطة";
+  heading.textContent="مقاعد خارج سعة الخريطة أو مكررة";
   const warning=document.createElement("p");
   warning.className="warning";
-  warning.textContent="عدد الطلبة الذين لم تتسع لهم شبكة المقاعد: "+overflow.length;
+  warning.textContent="عدد الطلبة الذين لم يظهروا في الشبكة الأساسية: "+overflow.length;
   extra.append(heading,warning);
 
   const extraGrid=document.createElement("div");
@@ -548,6 +799,23 @@ function renderMaps(assignments,layouts){
   return;
  }
 
+ /* فحص التكرار على مستوى جميع القاعات */
+ const duplicates=findDuplicateSeats(assignments);
+ if(duplicates.length){
+  const warning=document.createElement("div");
+  warning.className="duplicate-warning";
+  warning.innerHTML=`
+   <strong>تنبيه مهم: تم اكتشاف ${duplicates.length} حالة تكرار للمقاعد!</strong>
+   ${duplicates.map(group=>`
+    <div>
+     القاعة ${escapeHtml(group[0].hall_number)} — المقعد ${escapeHtml(group[0].seat_number)}:
+     ${group.map(s=>escapeHtml(s.student_name||"اسم غير متوفر")).join(" و ")}
+    </div>
+   `).join("")}
+   <p>يرجى تصحيح هذه التوزيعات من لوحة الإدارة.</p>`;
+  root.append(warning);
+ }
+
  const halls=new Map();
  assignments.forEach(row=>{
   const hall=String(row.hall_number??"غير محدد");
@@ -561,7 +829,8 @@ function renderMaps(assignments,layouts){
   root.append(renderHall(hallNumber,rows,layouts));
  });
 
- $("status").textContent=`تم تحميل ${assignments.length} طالباً موزعاً في ${halls.size} قاعة.`;
+ $("status").textContent=`تم تحميل ${assignments.length} طالباً موزعاً في ${halls.size} قاعة.`+
+  (duplicates.length?` — تحذير: توجد ${duplicates.length} حالات تكرار للمقاعد.`:" — لم يتم اكتشاف مقاعد مكررة.");
 }
 
 async function loadMaps(){
@@ -656,7 +925,7 @@ function makeHallSheet(XLSX,hallNumber,rows,layouts){
 
   if(overflow.length){
    data.push([]);
-   data.push(["مقاعد خارج سعة الخريطة"]);
+   data.push(["مقاعد خارج سعة الخريطة أو مكررة"]);
    data.push(["رقم المقعد","اسم الطالب","الرقم المدرسي","القسم","المرحلة","الشعبة"]);
    overflow.forEach(student=>{
     data.push([
@@ -737,11 +1006,7 @@ async function exportHallMaps(){
    XLSX.utils.book_append_sheet(workbook,sheet,sheetName);
   });
 
-  XLSX.writeFile(
-   workbook,
-   "خرائط_القاعات_الامتحانية.xlsx"
-  );
-
+  XLSX.writeFile(workbook,"خرائط_القاعات_الامتحانية.xlsx");
   $("status").textContent="تم تجهيز ملف Excel بنجاح.";
 
  }catch(error){
@@ -786,6 +1051,7 @@ $("studentSearch").addEventListener("input",searchStudent);
 $("refreshButton").addEventListener("click",loadMaps);
 $("printButton").addEventListener("click",()=>window.print());
 $("printAllCardsButton").addEventListener("click",printAllStudentCards);
+$("printAttendanceAllButton").addEventListener("click",printAllHallAttendance);
 $("exportButton").addEventListener("click",exportHallMaps);
 
 $("logoutButton").addEventListener("click",async()=>{
