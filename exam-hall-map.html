@@ -23,6 +23,11 @@ button:disabled{opacity:.6}
 .actions button{margin:0}
 .secondary{background:#245b91}
 .excel{background:#217346}
+.search-box{max-width:700px;margin:15px auto;padding:15px;background:#eef5f0;border-radius:10px}
+.search-box input{width:100%;padding:13px;border:1px solid #aaa;border-radius:8px;font-size:16px}
+.search-result{margin-top:12px}
+.search-card{background:#fff;border:1px solid #176b45;border-radius:8px;padding:12px;margin:8px 0;text-align:right;line-height:2}
+.search-card strong{color:#176b45}
 .hall{max-width:1100px;margin:18px auto;background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 10px #0001}
 .hall-head{border-bottom:2px solid #176b45;padding-bottom:10px;margin-bottom:16px}
 .hall-info{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-weight:bold}
@@ -90,6 +95,14 @@ button:disabled{opacity:.6}
    <button id="exportButton" type="button" class="excel">تصدير خرائط القاعات إلى Excel</button>
    <button id="logoutButton" type="button" class="secondary">تسجيل الخروج</button>
    <button id="backButton" type="button" class="secondary">العودة إلى الإدارة</button>
+  </div>
+
+  <div class="search-box">
+   <h3>البحث عن الطالب ومقعده</h3>
+   <input id="studentSearch" type="search"
+    placeholder="اكتب اسم الطالب أو الرقم المدرسي"
+    autocomplete="off">
+   <div id="studentSearchResult" class="search-result"></div>
   </div>
 
   <p id="status" class="status">جارٍ تحميل البيانات...</p>
@@ -162,6 +175,53 @@ function normalizeNumber(value){
  text=text.replace(/[۰-۹]/g,d=>persianDigits.indexOf(d));
  const number=Number(text);
  return Number.isInteger(number)&&number>0?number:null;
+}
+
+/* البحث عن الطالب بالاسم أو الرقم المدرسي */
+function searchStudent(){
+ const input=$("studentSearch");
+ const result=$("studentSearchResult");
+ const query=input.value.trim().toLowerCase();
+
+ if(!query){
+  result.replaceChildren();
+  return;
+ }
+
+ const normalizedQuery=query.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+
+ const matches=currentAssignments.filter(student=>{
+  const name=String(student.student_name||"").toLowerCase();
+  const number=String(student.student_number||"").toLowerCase();
+  const normalizedNumber=number.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+  return name.includes(query)||number.includes(query)||normalizedNumber.includes(normalizedQuery);
+ });
+
+ result.replaceChildren();
+
+ if(!matches.length){
+  result.textContent="لم يتم العثور على طالب بهذا الاسم أو الرقم المدرسي.";
+  return;
+ }
+
+ const heading=document.createElement("p");
+ heading.textContent="نتائج البحث: "+matches.length+" طالب";
+ result.append(heading);
+
+ matches.forEach(student=>{
+  const card=document.createElement("div");
+  card.className="search-card";
+  card.innerHTML=`
+   <strong>${escapeHtml(student.student_name||"اسم غير متوفر")}</strong><br>
+   الرقم المدرسي: ${escapeHtml(student.student_number||"غير محدد")}<br>
+   <strong>القاعة: ${escapeHtml(student.hall_number||"غير محددة")}</strong><br>
+   <strong>المقعد: ${escapeHtml(student.seat_number||"غير محدد")}</strong><br>
+   القسم: ${escapeHtml(student.department||"غير محدد")}<br>
+   المرحلة: ${escapeHtml(student.stage||"غير محدد")}<br>
+   الشعبة: ${escapeHtml(student.section||"غير محدد")}
+  `;
+  result.append(card);
+ });
 }
 
 function getLayoutsArray(result){
@@ -326,6 +386,7 @@ async function loadMaps(){
   currentAssignments=Array.isArray(seatsResult.assignments)?seatsResult.assignments:[];
   currentLayouts=getLayoutsArray(layoutsResult);
   renderMaps(currentAssignments,currentLayouts);
+  searchStudent();
 
  }catch(error){
   $("status").textContent="تعذر تحميل الخرائط: "+error.message;
@@ -379,7 +440,6 @@ function makeHallSheet(XLSX,hallNumber,rows,layouts){
   for(let r=0;r<rowCount;r++){
    const excelRow=[];
    for(let c=0;c<columnCount;c++){
-    // ترتيب الأعمدة في ملف Excel: المقعد الأول في الخلية اليمنى.
     const seatNumber=r*columnCount+c+1;
     const student=occupied.get(seatNumber);
     if(student){
@@ -531,6 +591,7 @@ onAuthStateChanged(auth,async user=>{
  }
 });
 
+$("studentSearch").addEventListener("input",searchStudent);
 $("refreshButton").addEventListener("click",loadMaps);
 $("printButton").addEventListener("click",()=>window.print());
 $("exportButton").addEventListener("click",exportHallMaps);
