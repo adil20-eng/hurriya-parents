@@ -23,6 +23,7 @@ button:disabled{opacity:.6}
 .actions button{margin:0}
 .secondary{background:#245b91}
 .excel{background:#217346}
+.all-print{background:#8a5700}
 .search-box{max-width:700px;margin:15px auto;padding:15px;background:#eef5f0;border-radius:10px}
 .search-box input{width:100%;padding:13px;border:1px solid #aaa;border-radius:8px;font-size:16px}
 .search-result{margin-top:12px}
@@ -93,6 +94,7 @@ button:disabled{opacity:.6}
   <div class="actions">
    <button id="refreshButton" type="button">تحديث البيانات</button>
    <button id="printButton" type="button">طباعة جميع القاعات</button>
+   <button id="printAllCardsButton" type="button" class="all-print">طباعة بطاقات جميع الطلاب</button>
    <button id="exportButton" type="button" class="excel">تصدير خرائط القاعات إلى Excel</button>
    <button id="logoutButton" type="button" class="secondary">تسجيل الخروج</button>
    <button id="backButton" type="button" class="secondary">العودة إلى الإدارة</button>
@@ -178,6 +180,37 @@ function normalizeNumber(value){
  return Number.isInteger(number)&&number>0?number:null;
 }
 
+/* تصميم محتوى بطاقة الطالب */
+function studentCardHTML(student){
+ return `
+ <div class="card">
+  <div class="school">
+   <h1>إعدادية الحرية المهنية</h1>
+   <h2>بطاقة جلوس الطالب للامتحانات</h2>
+   <div>المديرية العامة للتعليم المهني</div>
+  </div>
+
+  <div class="heading">بطاقة الدخول إلى القاعة الامتحانية</div>
+
+  <div class="row"><span>اسم الطالب:</span><strong>${escapeHtml(student.student_name||"غير محدد")}</strong></div>
+  <div class="row"><span>الرقم المدرسي:</span><strong>${escapeHtml(student.student_number||"غير محدد")}</strong></div>
+  <div class="row"><span>القسم:</span><strong>${escapeHtml(student.department||"غير محدد")}</strong></div>
+  <div class="row"><span>المرحلة:</span><strong>${escapeHtml(student.stage||"غير محدد")}</strong></div>
+  <div class="row"><span>الشعبة:</span><strong>${escapeHtml(student.section||"غير محدد")}</strong></div>
+
+  <div class="seat">
+   <div><span>رقم القاعة</span><strong>${escapeHtml(student.hall_number||"غير محدد")}</strong></div>
+   <div><span>رقم المقعد</span><strong>${escapeHtml(student.seat_number||"غير محدد")}</strong></div>
+  </div>
+
+  <div class="footer">
+   يرجى الاحتفاظ بهذه البطاقة وإبرازها عند دخول القاعة الامتحانية.
+   <br><br>
+   إدارة إعدادية الحرية المهنية
+  </div>
+ </div>`;
+}
+
 /* طباعة بطاقة جلوس مستقلة للطالب */
 function printStudentCard(student){
  const printWindow=window.open("","_blank","width=800,height=700");
@@ -187,7 +220,8 @@ function printStudentCard(student){
   return;
  }
 
- const card=`
+ printWindow.document.open();
+ printWindow.document.write(`
  <!DOCTYPE html>
  <html lang="ar" dir="rtl">
  <head>
@@ -220,41 +254,104 @@ function printStudentCard(student){
  </style>
  </head>
  <body>
- <div class="card">
-  <div class="school">
-   <h1>إعدادية الحرية المهنية</h1>
-   <h2>بطاقة جلوس الطالب للامتحانات</h2>
-   <div>المديرية العامة للتعليم المهني</div>
-  </div>
-
-  <div class="heading">بطاقة الدخول إلى القاعة الامتحانية</div>
-
-  <div class="row"><span>اسم الطالب:</span><strong>${escapeHtml(student.student_name||"غير محدد")}</strong></div>
-  <div class="row"><span>الرقم المدرسي:</span><strong>${escapeHtml(student.student_number||"غير محدد")}</strong></div>
-  <div class="row"><span>القسم:</span><strong>${escapeHtml(student.department||"غير محدد")}</strong></div>
-  <div class="row"><span>المرحلة:</span><strong>${escapeHtml(student.stage||"غير محدد")}</strong></div>
-  <div class="row"><span>الشعبة:</span><strong>${escapeHtml(student.section||"غير محدد")}</strong></div>
-
-  <div class="seat">
-   <div><span>رقم القاعة</span><strong>${escapeHtml(student.hall_number||"غير محدد")}</strong></div>
-   <div><span>رقم المقعد</span><strong>${escapeHtml(student.seat_number||"غير محدد")}</strong></div>
-  </div>
-
-  <div class="footer">
-   يرجى الاحتفاظ بهذه البطاقة وإبرازها عند دخول القاعة الامتحانية.
-   <br><br>
-   إدارة إعدادية الحرية المهنية
-  </div>
- </div>
-
+ ${studentCardHTML(student)}
  <div class="print-actions">
   <button onclick="window.print()">طباعة البطاقة</button>
  </div>
  </body>
- </html>`;
+ </html>`);
+ printWindow.document.close();
+}
+
+/* طباعة بطاقات جميع الطلاب دفعة واحدة */
+function printAllStudentCards(){
+ if(!currentAssignments.length){
+  alert("لا توجد بيانات طلاب موزعين على القاعات.");
+  return;
+ }
+
+ const printWindow=window.open("","_blank","width=900,height=700");
+
+ if(!printWindow){
+  alert("تعذر فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مرة أخرى.");
+  return;
+ }
+
+ const students=currentAssignments.slice().sort((a,b)=>{
+  const hallCompare=compareNatural(a.hall_number,b.hall_number);
+  if(hallCompare!==0)return hallCompare;
+  return compareNatural(a.seat_number,b.seat_number);
+ });
+
+ const cards=students.map(student=>studentCardHTML(student)).join("");
 
  printWindow.document.open();
- printWindow.document.write(card);
+ printWindow.document.write(`
+ <!DOCTYPE html>
+ <html lang="ar" dir="rtl">
+ <head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>بطاقات جلوس جميع الطلاب</title>
+ <style>
+ *{box-sizing:border-box}
+ body{font-family:Arial,sans-serif;margin:0;padding:15px;background:#fff;color:#17202a}
+ .card{
+  width:100%;
+  max-width:650px;
+  min-height:180mm;
+  margin:10px auto 20px;
+  border:3px solid #176b45;
+  border-radius:14px;
+  padding:22px;
+  break-after:page;
+  page-break-after:always;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+ }
+ .card:last-of-type{break-after:auto;page-break-after:auto}
+ .school{text-align:center;border-bottom:2px solid #176b45;padding-bottom:15px}
+ .school h1{font-size:25px;margin:5px}
+ .school h2{font-size:20px;color:#176b45;margin:8px}
+ .heading{text-align:center;font-size:22px;font-weight:bold;margin:22px 0;color:#176b45}
+ .row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #ddd;padding:13px 5px;font-size:17px}
+ .row strong{color:#176b45}
+ .seat{display:flex;justify-content:center;gap:35px;margin:25px 0}
+ .seat div{border:2px solid #176b45;border-radius:10px;padding:15px;text-align:center;min-width:130px}
+ .seat span{display:block;font-size:15px;margin-bottom:8px}
+ .seat strong{font-size:27px;color:#176b45}
+ .footer{text-align:center;border-top:1px solid #aaa;padding-top:15px;margin-top:25px;font-size:14px}
+ .print-actions{text-align:center;margin:20px auto;max-width:650px}
+ .print-actions button{padding:13px 25px;background:#176b45;color:white;border:0;border-radius:8px;font-size:17px;cursor:pointer}
+ .count{text-align:center;color:#555;margin:10px}
+ @media print{
+  @page{size:A5 portrait;margin:10mm}
+  body{padding:0}
+  .card{
+   width:100%;
+   max-width:none;
+   min-height:180mm;
+   margin:0;
+   border:3px solid #176b45;
+   break-after:page;
+   page-break-after:always;
+   break-inside:avoid;
+  }
+  .card:last-of-type{break-after:auto;page-break-after:auto}
+  .print-actions{display:none}
+ }
+ </style>
+ </head>
+ <body>
+ <div class="print-actions">
+  <h2>بطاقات جلوس جميع الطلاب</h2>
+  <p class="count">عدد البطاقات: ${students.length}</p>
+  <button onclick="window.print()">طباعة جميع البطاقات</button>
+ </div>
+ ${cards}
+ </body>
+ </html>`);
  printWindow.document.close();
 }
 
@@ -688,6 +785,7 @@ onAuthStateChanged(auth,async user=>{
 $("studentSearch").addEventListener("input",searchStudent);
 $("refreshButton").addEventListener("click",loadMaps);
 $("printButton").addEventListener("click",()=>window.print());
+$("printAllCardsButton").addEventListener("click",printAllStudentCards);
 $("exportButton").addEventListener("click",exportHallMaps);
 
 $("logoutButton").addEventListener("click",async()=>{
