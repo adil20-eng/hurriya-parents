@@ -1,77 +1,252 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>خريطة القاعات الامتحانية - إعدادية الحرية المهنية</title>
+
 <style>
-:root{font-family:Arial,sans-serif;color:#17202a;background:#f1f4f8}
+:root{
+ font-family:Arial,sans-serif;
+ color:#17202a;
+ background:#f1f4f8;
+}
 *{box-sizing:border-box}
 body{margin:0;padding:14px}
-.box{max-width:980px;margin:16px auto;background:#fff;padding:20px;border-radius:14px;box-shadow:0 2px 12px #0002}
+.box{
+ max-width:1100px;
+ margin:16px auto;
+ background:#fff;
+ padding:20px;
+ border-radius:14px;
+ box-shadow:0 2px 12px #0002;
+}
 h1,h2,h3{text-align:center}
 h1{font-size:24px;margin:8px 0}
 h2{font-size:21px;color:#176b45;margin:8px 0}
 p{text-align:center}
-button{width:100%;padding:12px;margin:7px 0;border-radius:8px;font-size:16px;border:0;background:#176b45;color:#fff;font-weight:bold;cursor:pointer}
+button{
+ width:100%;
+ padding:12px;
+ margin:7px 0;
+ border-radius:8px;
+ font-size:16px;
+ border:0;
+ background:#176b45;
+ color:#fff;
+ font-weight:bold;
+ cursor:pointer;
+}
 button:disabled{opacity:.6}
 .hidden{display:none!important}
 .muted{color:#666;font-size:13px}
-.hall{max-width:980px;margin:18px auto;background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 10px #0001}
-.hall-head{border-bottom:2px solid #176b45;padding-bottom:10px;margin-bottom:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px}
-.seat{border:1px solid #b9c7c0;border-radius:8px;padding:10px;min-height:90px;break-inside:avoid}
-.seat-no{display:inline-block;background:#176b45;color:#fff;border-radius:6px;padding:4px 9px;font-weight:bold;margin-bottom:6px}
-.student{font-weight:bold;margin:4px 0}
-.details{font-size:13px;color:#444;line-height:1.6}
 .status{white-space:pre-wrap;text-align:center;color:#245b91}
-.actions{max-width:980px;margin:12px auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions{
+ max-width:980px;
+ margin:12px auto;
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:8px;
+}
 .actions button{margin:0}
 .secondary{background:#245b91}
-@media(max-width:520px){body{padding:7px}.box,.hall{padding:12px}.grid{grid-template-columns:1fr 1fr}.seat{padding:8px;min-height:100px}.actions{grid-template-columns:1fr}}
+
+.hall{
+ max-width:1100px;
+ margin:18px auto;
+ background:#fff;
+ padding:18px;
+ border-radius:12px;
+ box-shadow:0 2px 10px #0001;
+}
+.hall-head{
+ border-bottom:2px solid #176b45;
+ padding-bottom:10px;
+ margin-bottom:16px;
+}
+.hall-info{
+ display:flex;
+ justify-content:center;
+ gap:18px;
+ flex-wrap:wrap;
+ font-weight:bold;
+}
+.front{
+ width:80%;
+ margin:12px auto 20px;
+ padding:9px;
+ text-align:center;
+ background:#e8edf1;
+ border:2px solid #89959e;
+ border-radius:8px;
+ font-weight:bold;
+}
+.grid{
+ display:grid;
+ gap:8px;
+ direction:rtl;
+ width:100%;
+}
+.seat{
+ min-width:0;
+ min-height:105px;
+ padding:8px 5px;
+ border:1px solid #b9c7c0;
+ border-radius:8px;
+ background:#f5f8f6;
+ text-align:center;
+ overflow-wrap:anywhere;
+ break-inside:avoid;
+}
+.seat.occupied{
+ background:#e8f4ed;
+ border:2px solid #176b45;
+}
+.seat.empty{
+ background:#fafafa;
+ border:1px dashed #b8bec4;
+ color:#999;
+}
+.seat-no{
+ display:block;
+ background:#176b45;
+ color:#fff;
+ border-radius:6px;
+ padding:5px 3px;
+ font-weight:bold;
+ margin-bottom:7px;
+}
+.empty .seat-no{
+ background:#e4e7e9;
+ color:#555;
+}
+.student{
+ font-weight:bold;
+ font-size:14px;
+ margin:5px 0;
+ line-height:1.5;
+}
+.details{
+ font-size:11px;
+ color:#444;
+ line-height:1.6;
+}
+.overflow{
+ margin-top:18px;
+ padding:12px;
+ border:2px solid #b7791f;
+ border-radius:8px;
+ background:#fff9e9;
+}
+.overflow h3{color:#8a5700}
+.warning{
+ color:#8a5700;
+ text-align:center;
+ font-size:13px;
+}
+@media(max-width:600px){
+ body{padding:6px}
+ .box,.hall{padding:10px}
+ .actions{grid-template-columns:1fr}
+ .grid{gap:4px}
+ .seat{min-height:90px;padding:5px 2px}
+ .student{font-size:12px}
+ .details{font-size:10px}
+ .seat-no{font-size:12px}
+}
 @media print{
- @page{size:A4 portrait;margin:12mm}
+ @page{size:A4 portrait;margin:10mm}
  body{background:#fff;padding:0}
  .no-print{display:none!important}
  #maps{display:block!important}
- .hall{box-shadow:none;border:0;border-radius:0;margin:0;padding:0;max-width:none;break-after:page;page-break-after:always}
- .hall:last-child{break-after:auto;page-break-after:auto}
- .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
- .seat{min-height:76px;padding:7px;border:1px solid #777}
- .seat-no{background:#eee;color:#000;border:1px solid #555}
- h1{font-size:20px}h2{font-size:18px}
+ .hall{
+  box-shadow:none;
+  border:0;
+  border-radius:0;
+  margin:0;
+  padding:0;
+  max-width:none;
+  break-after:page;
+  page-break-after:always;
+ }
+ .hall:last-child{
+  break-after:auto;
+  page-break-after:auto;
+ }
+ .grid{gap:4px}
+ .seat{
+  min-height:75px;
+  padding:5px 2px;
+  border:1px solid #777;
+ }
+ .seat-no{
+  background:#eee!important;
+  color:#000!important;
+  border:1px solid #555;
+ }
+ .seat.occupied{background:#f1f1f1!important}
+ .seat.empty{background:#fff!important}
+ .front{margin-bottom:12px}
+ h1{font-size:20px}
+ h2{font-size:18px}
+ .student{font-size:11px}
+ .details{font-size:9px}
 }
 </style>
 </head>
+
 <body>
+
 <div class="box no-print" id="loadingBox">
  <h1>إعدادية الحرية المهنية</h1>
  <h2>خريطة القاعات الامتحانية</h2>
- <p id="loadingMessage" class="status">جارٍ التحقق من جلسة دخول الإدارة...</p>
- <p class="muted">افتح هذه الصفحة من داخل لوحة الإدارة بعد تسجيل الدخول.</p>
- <button id="backFromLoading" type="button" class="secondary">العودة إلى الإدارة</button>
+ <p id="loadingMessage" class="status">
+ جارٍ التحقق من جلسة دخول الإدارة...
+ </p>
+ <p class="muted">
+ افتح هذه الصفحة من داخل لوحة الإدارة بعد تسجيل الدخول.
+ </p>
+ <button id="backFromLoading" type="button" class="secondary">
+ العودة إلى الإدارة
+ </button>
 </div>
 
 <div id="content" class="hidden">
+
  <div class="box no-print">
   <h1>إعدادية الحرية المهنية</h1>
   <h2>خريطة القاعات الامتحانية</h2>
+
   <p id="welcome"></p>
+
   <div class="actions">
    <button id="refreshButton" type="button">تحديث البيانات</button>
    <button id="printButton" type="button">طباعة جميع القاعات</button>
    <button id="logoutButton" type="button" class="secondary">تسجيل الخروج</button>
    <button id="backButton" type="button" class="secondary">العودة إلى الإدارة</button>
   </div>
+
   <p id="status" class="status">جارٍ تحميل البيانات...</p>
-  <p class="muted">تُعرض أرقام المقاعد كما هي محفوظة في نظام التوزيع، ولا تتم إضافة مقاعد غير مسجلة.</p>
+  <p class="muted">
+   ترتيب المقاعد من اليمين إلى اليسار، بدءاً من المقعد رقم ١.
+  </p>
  </div>
+
  <main id="maps"></main>
 </div>
 
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+import {
+ initializeApp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+ getAuth,
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 const firebaseConfig={
  apiKey:"AIzaSyBjXJf6wKPFCe51nQ9VS1lX6xlSPGfnbkI",
@@ -81,127 +256,446 @@ const firebaseConfig={
  messagingSenderId:"892114702898",
  appId:"1:892114702898:web:d6f5ab4067b0c58055e22b"
 };
+
 const API_URL="https://hurriya-parents-api.adilhade20.workers.dev";
+
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const $=id=>document.getElementById(id);
+
 let roleCheckStarted=false;
 
 async function verifyAdmin(user){
+
  const token=await user.getIdToken();
+
  const response=await fetch(API_URL+"/auth/role",{
   method:"POST",
-  headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+  headers:{
+   "Content-Type":"application/json",
+   Authorization:"Bearer "+token
+  },
   body:"{}"
  });
+
  let data={};
  try{data=await response.json()}catch{}
- if(!response.ok||!data.authorized||!["manager","employee"].includes(data.role)){
-  throw Error(data.message||data.error||"هذا الحساب غير مخوّل لعرض خريطة القاعات.");
+
+ if(
+  !response.ok||
+  !data.authorized||
+  !["manager","employee"].includes(data.role)
+ ){
+  throw Error(
+   data.message||
+   data.error||
+   "هذا الحساب غير مخوّل لعرض خريطة القاعات."
+  );
  }
+
  return data;
 }
+
 async function apiRequest(path){
- if(!auth.currentUser)throw Error("انتهت جلسة الدخول. ارجع إلى الإدارة وسجّل الدخول.");
+
+ if(!auth.currentUser){
+  throw Error("انتهت جلسة الدخول. ارجع إلى الإدارة وسجّل الدخول.");
+ }
+
  const token=await auth.currentUser.getIdToken();
- const response=await fetch(API_URL+path,{headers:{Authorization:"Bearer "+token}});
+
+ const response=await fetch(API_URL+path,{
+  headers:{
+   Authorization:"Bearer "+token
+  }
+ });
+
  let data;
- try{data=await response.json()}catch{throw Error("استجابة الخادم ليست بصيغة JSON.");}
- if(!response.ok)throw Error(data.message||data.error||"تعذر تحميل البيانات.");
+
+ try{
+  data=await response.json();
+ }catch{
+  throw Error("استجابة الخادم ليست بصيغة JSON.");
+ }
+
+ if(!response.ok){
+  throw Error(data.message||data.error||"تعذر تحميل البيانات.");
+ }
+
  return data;
 }
+
 function escapeHtml(value){
- return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[c]));
 }
+
 function compareNatural(a,b){
- return String(a).localeCompare(String(b),"ar",{numeric:true,sensitivity:"base"});
+ return String(a).localeCompare(
+  String(b),
+  "ar",
+  {numeric:true,sensitivity:"base"}
+ );
 }
-function renderMaps(assignments){
+
+function normalizeNumber(value){
+
+ const arabicDigits="٠١٢٣٤٥٦٧٨٩";
+ const persianDigits="۰۱۲۳۴۵۶۷۸۹";
+
+ let text=String(value??"").trim();
+
+ text=text.replace(/[٠-٩]/g,d=>arabicDigits.indexOf(d));
+ text=text.replace(/[۰-۹]/g,d=>persianDigits.indexOf(d));
+
+ const number=Number(text);
+
+ return Number.isInteger(number)&&number>0?number:null;
+}
+
+function getLayoutsArray(result){
+
+ if(Array.isArray(result))return result;
+
+ if(Array.isArray(result.layouts))return result.layouts;
+
+ if(Array.isArray(result.hallLayouts))return result.hallLayouts;
+
+ if(Array.isArray(result.records))return result.records;
+
+ return [];
+}
+
+function findLayout(layouts,hallNumber){
+
+ return layouts.find(item=>
+  String(item.hall_number??item.hallNumber??"").trim()===
+  String(hallNumber).trim()
+ );
+}
+
+function createSeat(row,seatNumber){
+
+ const card=document.createElement("article");
+ card.className="seat";
+
+ if(row){
+  card.classList.add("occupied");
+
+  card.innerHTML=`
+   <div class="seat-no">
+    المقعد: ${escapeHtml(row.seat_number)}
+   </div>
+
+   <div class="student">
+    ${escapeHtml(row.student_name||"اسم غير متوفر")}
+   </div>
+
+   <div class="details">
+    الرقم المدرسي: ${escapeHtml(row.student_number||"غير محدد")}<br>
+    القسم: ${escapeHtml(row.department||"غير محدد")}<br>
+    المرحلة: ${escapeHtml(row.stage||"غير محدد")}<br>
+    الشعبة: ${escapeHtml(row.section||"غير محدد")}
+   </div>
+  `;
+
+ }else{
+
+  card.classList.add("empty");
+
+  card.innerHTML=`
+   <div class="seat-no">المقعد: ${seatNumber}</div>
+   <div class="student">فارغ</div>
+  `;
+ }
+
+ return card;
+}
+
+function renderHall(hallNumber,rows,layouts){
+
+ const section=document.createElement("section");
+ section.className="hall";
+
+ const layout=findLayout(layouts,hallNumber);
+
+ const rowCount=Number(layout?.row_count);
+ const columnCount=Number(layout?.column_count);
+
+ const hasLayout=
+  Number.isInteger(rowCount)&&
+  Number.isInteger(columnCount)&&
+  rowCount>=1&&rowCount<=30&&
+  columnCount>=1&&columnCount<=30;
+
+ const header=document.createElement("header");
+ header.className="hall-head";
+
+ header.innerHTML=`
+  <h1>إعدادية الحرية المهنية</h1>
+  <h2>خريطة القاعة رقم ${escapeHtml(hallNumber)}</h2>
+  <div class="hall-info">
+   <span>عدد المقاعد الموزعة: ${rows.length}</span>
+   ${
+    hasLayout
+    ? `<span>عدد الصفوف: ${rowCount}</span>
+       <span>عدد الأعمدة: ${columnCount}</span>`
+    : `<span class="warning">لم يتم العثور على إعدادات هذه القاعة</span>`
+   }
+  </div>
+ `;
+
+ section.append(header);
+
+ if(!hasLayout){
+
+  const message=document.createElement("p");
+  message.className="warning";
+  message.textContent=
+   "يرجى حفظ عدد الصفوف والأعمدة لهذه القاعة من لوحة الإدارة.";
+
+  section.append(message);
+
+  const oldGrid=document.createElement("div");
+  oldGrid.className="grid";
+  oldGrid.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";
+
+  rows.forEach(row=>{
+   oldGrid.append(createSeat(row,row.seat_number));
+  });
+
+  section.append(oldGrid);
+  return section;
+ }
+
+ const front=document.createElement("div");
+ front.className="front";
+ front.textContent="مقدمة القاعة / السبورة";
+
+ section.append(front);
+
+ const grid=document.createElement("div");
+ grid.className="grid";
+
+ grid.style.gridTemplateColumns=
+  `repeat(${columnCount},minmax(0,1fr))`;
+
+ const capacity=rowCount*columnCount;
+
+ const occupied=new Map();
+ const overflow=[];
+
+ rows.forEach(row=>{
+
+  const number=normalizeNumber(row.seat_number);
+
+  if(number!==null&&number<=capacity&&!occupied.has(number)){
+   occupied.set(number,row);
+  }else{
+   overflow.push(row);
+  }
+
+ });
+
+ for(let seatNumber=1;seatNumber<=capacity;seatNumber++){
+
+  const row=occupied.get(seatNumber)||null;
+
+  grid.append(createSeat(row,seatNumber));
+ }
+
+ section.append(grid);
+
+ if(overflow.length){
+
+  const extra=document.createElement("div");
+  extra.className="overflow";
+
+  const heading=document.createElement("h3");
+  heading.textContent="مقاعد خارج سعة الخريطة";
+
+  const warning=document.createElement("p");
+  warning.className="warning";
+  warning.textContent=
+   "عدد الطلبة الذين لم تتسع لهم شبكة المقاعد: "+overflow.length;
+
+  extra.append(heading,warning);
+
+  const extraGrid=document.createElement("div");
+  extraGrid.className="grid";
+  extraGrid.style.gridTemplateColumns=
+   `repeat(${Math.min(columnCount,3)},minmax(0,1fr))`;
+
+  overflow.forEach(row=>{
+   extraGrid.append(createSeat(row,row.seat_number));
+  });
+
+  extra.append(extraGrid);
+  section.append(extra);
+ }
+
+ return section;
+}
+
+function renderMaps(assignments,layouts){
+
  const root=$("maps");
  root.replaceChildren();
+
  if(!assignments.length){
   $("status").textContent="لا توجد مقاعد موزعة حالياً.";
   return;
  }
+
  const halls=new Map();
+
  assignments.forEach(row=>{
+
   const hall=String(row.hall_number??"غير محدد");
-  if(!halls.has(hall))halls.set(hall,[]);
+
+  if(!halls.has(hall)){
+   halls.set(hall,[]);
+  }
+
   halls.get(hall).push(row);
+
  });
- [...halls.keys()].sort(compareNatural).forEach(hallNumber=>{
-  const rows=halls.get(hallNumber).slice().sort((a,b)=>compareNatural(a.seat_number,b.seat_number));
-  const section=document.createElement("section");
-  section.className="hall";
-  const header=document.createElement("header");
-  header.className="hall-head";
-  header.innerHTML=`<h1>إعدادية الحرية المهنية</h1><h2>خريطة القاعة رقم ${escapeHtml(hallNumber)}</h2><p>عدد المقاعد الموزعة: ${rows.length}</p>`;
-  const grid=document.createElement("div");
-  grid.className="grid";
-  rows.forEach(row=>{
-   const card=document.createElement("article");
-   card.className="seat";
-   card.innerHTML=`
-    <div class="seat-no">المقعد: ${escapeHtml(row.seat_number)}</div>
-    <div class="student">${escapeHtml(row.student_name||"اسم غير متوفر")}</div>
-    <div class="details">
-     الرقم المدرسي: ${escapeHtml(row.student_number||"غير محدد")}<br>
-     القسم: ${escapeHtml(row.department||"غير محدد")}<br>
-     المرحلة: ${escapeHtml(row.stage||"غير محدد")}<br>
-     الشعبة: ${escapeHtml(row.section||"غير محدد")}
-    </div>`;
-   grid.append(card);
-  });
-  section.append(header,grid);
-  root.append(section);
+
+ [...halls.keys()]
+ .sort(compareNatural)
+ .forEach(hallNumber=>{
+
+  const rows=halls.get(hallNumber).slice();
+
+  rows.sort((a,b)=>
+   compareNatural(a.seat_number,b.seat_number)
+  );
+
+  root.append(renderHall(hallNumber,rows,layouts));
+
  });
- $("status").textContent=`تم تحميل ${assignments.length} طالباً موزعاً في ${halls.size} قاعة.`;
+
+ $("status").textContent=
+  `تم تحميل ${assignments.length} طالباً موزعاً في ${halls.size} قاعة.`;
 }
+
 async function loadMaps(){
- $("status").textContent="جارٍ تحميل بيانات القاعات...";
+
+ $("status").textContent="جارٍ تحميل بيانات القاعات وإعداداتها...";
  $("refreshButton").disabled=true;
+
  try{
-  const result=await apiRequest("/exam-seats");
-  renderMaps(Array.isArray(result.assignments)?result.assignments:[]);
+
+  const [seatsResult,layoutsResult]=await Promise.all([
+   apiRequest("/exam-seats"),
+   apiRequest("/exam-hall-layouts")
+  ]);
+
+  const assignments=
+   Array.isArray(seatsResult.assignments)
+   ? seatsResult.assignments
+   : [];
+
+  const layouts=getLayoutsArray(layoutsResult);
+
+  renderMaps(assignments,layouts);
+
  }catch(error){
-  $("status").textContent="تعذر تحميل الخرائط: "+error.message;
- }finally{$("refreshButton").disabled=false;}
+
+  $("status").textContent=
+   "تعذر تحميل الخرائط: "+error.message;
+
+ }finally{
+
+  $("refreshButton").disabled=false;
+
+ }
 }
+
 function showAccessError(message){
  $("loadingMessage").textContent=message;
 }
+
 onAuthStateChanged(auth,async user=>{
+
  if(roleCheckStarted)return;
+
  if(!user){
-  showAccessError("لم نعثر على جلسة دخول. ارجع إلى لوحة الإدارة، سجّل الدخول، ثم افتح خريطة القاعات.");
+
+  showAccessError(
+   "لم نعثر على جلسة دخول. ارجع إلى لوحة الإدارة، سجّل الدخول، ثم افتح خريطة القاعات."
+  );
+
   return;
  }
+
  roleCheckStarted=true;
+
  try{
+
   const roleData=await verifyAdmin(user);
+
   $("loadingBox").classList.add("hidden");
   $("content").classList.remove("hidden");
-  $("welcome").textContent="مرحباً بك: "+(user.email||"مستخدم الإدارة")+" — "+(roleData.role==="manager"?"مدير النظام":"موظف");
+
+  $("welcome").textContent=
+   "مرحباً بك: "+
+   (user.email||"مستخدم الإدارة")+
+   " — "+
+   (roleData.role==="manager"?"مدير النظام":"موظف");
+
   await loadMaps();
+
  }catch(error){
-  showAccessError(error.message||"تعذر التحقق من صلاحية الحساب.");
+
+  showAccessError(
+   error.message||"تعذر التحقق من صلاحية الحساب."
+  );
+
  }
+
 });
+
 $("refreshButton").addEventListener("click",loadMaps);
-$("printButton").addEventListener("click",()=>window.print());
-$("logoutButton").addEventListener("click",async()=>{
- try{await signOut(auth);location.href="./admin.html";}
- catch(error){alert("تعذر تسجيل الخروج: "+error.message);}
+
+$("printButton").addEventListener("click",()=>{
+ window.print();
 });
+
+$("logoutButton").addEventListener("click",async()=>{
+
+ try{
+
+  await signOut(auth);
+  location.href="./admin.html";
+
+ }catch(error){
+
+  alert("تعذر تسجيل الخروج: "+error.message);
+
+ }
+
+});
+
 function returnToAdmin(){
- if(window.opener && !window.opener.closed){
+
+ if(window.opener&&!window.opener.closed){
   window.close();
  }else{
   location.href="./admin.html";
  }
+
 }
+
 $("backButton").addEventListener("click",returnToAdmin);
 $("backFromLoading").addEventListener("click",returnToAdmin);
+
 </script>
 </body>
 </html>
