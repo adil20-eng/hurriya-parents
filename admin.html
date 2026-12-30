@@ -1278,10 +1278,12 @@ reports.insertBefore(excelButton,list);
 
 excelButton.onclick=function(){
 
-if(typeof XLSX==="undefined"){
-alert("مكتبة Excel غير متوفرة.");
+if(!window.XLSX){
+alert("انتظر قليلاً ثم أعد المحاولة لتحميل مكتبة Excel.");
 return;
 }
+
+const XLSX=window.XLSX;
 
 if(!currentExamSeats.length){
 alert("لا توجد بيانات لتصديرها.");
