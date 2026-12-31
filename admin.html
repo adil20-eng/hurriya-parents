@@ -1709,6 +1709,175 @@ wb,
 };
 
 })(); 
+  
+// ===== تنظيم الطلبة حسب الأقسام والمرحلة والشعبة والاسم =====
+(function () {
+  const panel = $("studentsPanel");
+  const searchHeading = panel.querySelector("h3");
+  const filters = $("filterDepartment");
+
+  // إنشاء منطقة تبويبات الأقسام
+  const tabs = document.createElement("div");
+  tabs.id = "departmentTabs";
+  tabs.style.cssText =
+    "display:flex;flex-wrap:wrap;gap:7px;margin:12px 0;justify-content:center";
+
+  searchHeading.insertAdjacentElement("beforebegin", tabs);
+
+  // إضافة اختيار اتجاه الفرز
+  const sortBox = document.createElement("div");
+  sortBox.style.cssText = "margin:10px 0;text-align:right";
+  sortBox.innerHTML = `
+    <label for="studentSort"><b>ترتيب أسماء الطلبة:</b></label>
+    <select id="studentSort">
+      <option value="asc">أبجدياً من أ إلى ي</option>
+      <option value="desc">أبجدياً من ي إلى أ</option>
+    </select>
+  `;
+  $("searchStudent").insertAdjacentElement("afterend", sortBox);
+
+  let activeDepartment = "";
+
+  function departmentCount(department) {
+    if (!department) return currentStudents.length;
+    return currentStudents.filter(s =>
+      String(s.department || "").trim() === department
+    ).length;
+  }
+
+  function drawDepartmentTabs() {
+    tabs.replaceChildren();
+
+    const departments = uniqueValues("department");
+    const choices = [
+      { name: "", label: "جميع الأقسام" },
+      ...departments.map(name => ({ name, label: name }))
+    ];
+
+    choices.forEach(choice => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.style.cssText =
+        "width:auto;margin:0;padding:10px 13px;border-radius:8px;font-size:14px";
+      button.textContent =
+        choice.label + " (" + departmentCount(choice.name) + ")";
+
+      const selected = activeDepartment === choice.name;
+      button.style.background = selected ? "#245b91" : "#176b45";
+
+      button.onclick = () => {
+        activeDepartment = choice.name;
+        filters.value = choice.name;
+        $("filterStage").value = "";
+        $("filterSection").value = "";
+        updateDependentFilters();
+        drawDepartmentTabs();
+        renderStudents();
+      };
+
+      tabs.appendChild(button);
+    });
+  }
+
+  function updateDependentFilters() {
+    const department = filters.value;
+    const oldStage = $("filterStage").value;
+    const oldSection = $("filterSection").value;
+
+    const departmentStudents = currentStudents.filter(s =>
+      !department || String(s.department || "").trim() === department
+    );
+
+    const stages = [...new Set(
+      departmentStudents.map(s => String(s.stage || "").trim()).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "ar"));
+
+    $("filterStage").replaceChildren(
+      new Option("كل المراحل", "")
+    );
+
+    stages.forEach(stage => {
+      $("filterStage").add(new Option(stage, stage));
+    });
+
+    if (stages.includes(oldStage)) {
+      $("filterStage").value = oldStage;
+    }
+
+    const selectedStage = $("filterStage").value;
+
+    const stageStudents = departmentStudents.filter(s =>
+      !selectedStage || String(s.stage || "").trim() === selectedStage
+    );
+
+    const sections = [...new Set(
+      stageStudents.map(s => String(s.section || "").trim()).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "ar"));
+
+    $("filterSection").replaceChildren(
+      new Option("كل الشعب", "")
+    );
+
+    sections.forEach(section => {
+      $("filterSection").add(new Option(section, section));
+    });
+
+    if (sections.includes(oldSection)) {
+      $("filterSection").value = oldSection;
+    }
+  }
+
+  // الفرز الأبجدي مع الإبقاء على شروط البحث والتصفية الأصلية
+  const originalGetFilteredStudents = getFilteredStudents;
+
+  getFilteredStudents = function () {
+    const result = originalGetFilteredStudents();
+
+    const direction = $("studentSort").value;
+    const collator = new Intl.Collator("ar", {
+      numeric: true,
+      sensitivity: "base"
+    });
+
+    return result.sort((a, b) => {
+      const comparison = collator.compare(
+        fullStudentName(a),
+        fullStudentName(b)
+      );
+      return direction === "desc" ? -comparison : comparison;
+    });
+  };
+
+  filters.addEventListener("change", () => {
+    activeDepartment = filters.value;
+    $("filterStage").value = "";
+    $("filterSection").value = "";
+    updateDependentFilters();
+    drawDepartmentTabs();
+    renderStudents();
+  });
+
+  $("filterStage").addEventListener("change", () => {
+    updateDependentFilters();
+    renderStudents();
+  });
+
+  $("studentSort").addEventListener("change", renderStudents);
+
+  const originalLoadStudents = loadStudents;
+
+  loadStudents = async function () {
+    await originalLoadStudents();
+
+    activeDepartment = filters.value;
+    updateDependentFilters();
+    drawDepartmentTabs();
+    renderStudents();
+  };
+
+  drawDepartmentTabs();
+})();
+
 </script>
 </body>
 </html>
