@@ -2387,6 +2387,126 @@ if (sectionFilter) {
 })();
 
   
+// ===== طباعة بطاقات تعريف جميع الطلاب =====
+(function () {
+  if (document.getElementById("printAllStudentCards")) return;
+
+  const list = $("studentsList");
+  if (!list) return;
+
+  const button = document.createElement("button");
+  button.id = "printAllStudentCards";
+  button.type = "button";
+  button.textContent = "🪪 طباعة بطاقات الطلاب دفعة واحدة";
+  button.style.cssText =
+    "background:#1769aa;color:white;padding:13px 18px;border:0;border-radius:8px;margin:12px 0;cursor:pointer";
+
+  list.insertAdjacentElement("beforebegin", button);
+
+  button.addEventListener("click", function () {
+    const students = getFilteredStudents();
+
+    if (!students || !students.length) {
+      alert("لا يوجد طلاب للطباعة.");
+      return;
+    }
+
+    const safe = value => String(value || "غير متوفر")
+      .replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;",
+        '"': "&quot;", "'": "&#39;"
+      })[c]);
+
+    const cards = students.map(student => `
+      <div class="card">
+        <h3>إعدادية الحرية المهنية</h3>
+        <h4>بطاقة تعريف الطالب</h4>
+        <div class="name">${safe(fullStudentName(student))}</div>
+        <p>الرقم المدرسي: ${safe(student.student_number)}</p>
+        <p>القسم: ${safe(student.department)}</p>
+        <p>المرحلة: ${safe(student.stage)}</p>
+        <p>الشعبة: ${safe(student.section)}</p>
+      </div>
+    `).join("");
+
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+      alert("يرجى السماح بالنوافذ المنبثقة حتى تتم الطباعة.");
+      return;
+    }
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html lang="ar" dir="rtl">
+      <head>
+        <meta charset="UTF-8">
+        <title>بطاقات تعريف الطلاب</title>
+        <style>
+          * { box-sizing: border-box; }
+          body {
+            font-family: Arial, sans-serif;
+            direction: rtl;
+            margin: 10mm;
+          }
+          .summary {
+            text-align: center;
+            margin-bottom: 15px;
+          }
+          .cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10mm;
+          }
+          .card {
+            border: 2px solid #245b86;
+            border-radius: 10px;
+            padding: 12px;
+            min-height: 65mm;
+            break-inside: avoid;
+            page-break-inside: avoid;
+          }
+          h3, h4 { text-align: center; margin: 7px 0; }
+          h3 { color: #245b86; }
+          .name {
+            text-align: center;
+            font-weight: bold;
+            font-size: 17px;
+            margin: 12px 0;
+          }
+          p {
+            margin: 8px 0;
+            font-size: 13px;
+          }
+          @page {
+            size: A4 portrait;
+            margin: 10mm;
+          }
+          @media print {
+            .summary { display: none; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="summary">
+          <h2>بطاقات تعريف الطلاب</h2>
+          <p>عدد البطاقات: ${students.length}</p>
+        </div>
+        <div class="cards">${cards}</div>
+        <script>
+          window.onload = function () {
+            window.print();
+          };
+        <\/script>
+      </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+  });
+})();
+
+  
 </script>
 </body>
 </html>
