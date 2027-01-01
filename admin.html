@@ -2029,7 +2029,11 @@ wb,
     oldRenderStudents.apply(this, arguments);
     refreshStudentsCounter();
   };
-
+const sectionFilter = document.getElementById("filterSection");
+if (sectionFilter) {
+  sectionFilter.addEventListener("change", refreshStudentsCounter);
+}
+  
   refreshStudentsCounter();
 })();
 
