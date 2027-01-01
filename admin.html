@@ -1,154 +1,137 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>إدارة إعدادية الحرية المهنية</title>
-<style>
-html{scroll-behavior:smooth}
-body{font-family:Arial,sans-serif;background:#f1f4f8;margin:0;padding:15px;text-align:center}
-.box{background:#fff;max-width:850px;margin:20px auto;padding:20px;border-radius:14px;box-shadow:0 2px 12px #0002}
-input,button,select,textarea{width:100%;box-sizing:border-box;padding:12px;margin:7px 0;border-radius:7px;font-size:16px}
-input,select,textarea{border:1px solid #ccc}
-textarea{min-height:100px}
-button{background:#176b45;color:#fff;border:0;cursor:pointer}
-button:disabled{opacity:.6}
-.hidden{display:none}
-.student,.notice{background:#f1f4f8;padding:12px;margin:10px 0;border-radius:8px;text-align:right;overflow-wrap:anywhere}
-.editButton{background:#245b91}
-.deleteButton{background:#c62828}
-.cancelButton{background:#777}
-.parent-code{background:#fff;border:2px dashed #176b45;border-radius:8px;padding:12px;margin:12px 0;text-align:center}
-.parent-code strong{display:block;color:#176b45;margin-bottom:8px}
-.code-value{display:block;direction:ltr;font-size:17px;font-weight:bold;color:#222;overflow-wrap:anywhere;padding:8px;background:#f1f4f8;border-radius:6px}
-.copyButton{background:#176b45}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:15px 0}
-.stat{background:#f1f4f8;padding:12px 5px;border-radius:9px}
-.stat strong{display:block;font-size:24px;margin-top:8px}
-.toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.toolbar button{margin:0}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.small{font-size:13px;color:#555}
-#adminNav{position:sticky;top:5px;z-index:9999;max-width:850px;margin:8px auto;padding:8px;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 3px 12px #0002;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-#adminNav.hidden{display:none}
-#adminNav a{display:block;background:#176b45;color:white;text-decoration:none;padding:12px 5px;border-radius:8px;font-size:14px;font-weight:bold}
-#adminNav a:last-child{background:#245b91}
-#studentsPanel,#reportsPanel,#notificationsPanel,#announcementsPanel,#parentCodeRequestsPanel,#examSeatsPanel{scroll-margin-top:125px}
-.report-title{color:#176b45}
-.report-note{background:#f1f4f8;padding:10px;border-radius:8px}
-@media(min-width:600px){#adminNav{grid-template-columns:repeat(3,minmax(0,1fr))}}
-</style>
-</head>
-<body>
-
-<div class="box">
-<h2>إعدادية الحرية المهنية</h2>
-<h3>لوحة الإدارة</h3>
-<form id="loginForm">
-<input id="email" type="email" placeholder="البريد الإلكتروني" required>
-<input id="password" type="password" placeholder="كلمة المرور" required>
-<button id="loginButton" type="submit">تسجيل الدخول</button>
-</form>
-<div id="dashboard" class="hidden">
-<h3 id="welcome"></h3>
-<p id="role"></p>
-<button id="logoutButton">تسجيل الخروج</button>
-</div>
-<p id="message">يرجى تسجيل الدخول للمتابعة.</p>
-</div>
-
-<nav id="adminNav" class="hidden">
-<a href="#studentsPanel">👨‍🎓 الطلبة</a>
-<a href="#reportsPanel">📊 التقرير الإحصائي</a>
-<a href="#examSeatsPanel">🏫 القاعات الامتحانية</a>
-<a href="#parentCodeRequestsPanel">🔑 طلبات الرموز</a>
-<a href="exam-hall-map.html" target="_blank" rel="opener">🗺️ خرائط القاعات الامتحانية</a>
-<a href="#notificationsPanel">📢 التبليغات</a>
-<a href="#announcementsPanel">📋 الإعلانات</a>
-<a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">⬆ العودة للأعلى</a>
-</nav>
-
-<!-- التقرير الإحصائي -->
-<div class="box hidden" id="reportsPanel">
-<h2 class="report-title">📊 التقرير الإحصائي للمدرسة</h2>
-<p>ملخص محدث لبيانات المدرسة في لوحة الإدارة.</p>
-<h3>إحصائيات الطلبة</h3>
-<div class="stats">
-<div class="stat"><span>إجمالي الطلبة</span><strong id="reportStudents">0</strong></div>
-<div class="stat"><span>الأقسام</span><strong id="reportDepartments">0</strong></div>
-<div class="stat"><span>المراحل</span><strong id="reportStages">0</strong></div>
-<div class="stat"><span>الشعب</span><strong id="reportSections">0</strong></div>
-</div>
-<h3>إحصائيات التبليغات</h3>
-<div class="stats">
-<div class="stat"><span>إجمالي التبليغات</span><strong id="reportNotifications">0</strong></div>
-<div class="stat"><span>تمت القراءة</span><strong id="reportRead">0</strong></div>
-<div class="stat"><span>لم تتم القراءة</span><strong id="reportUnread">0</strong></div>
-</div>
-<h3>إحصائيات الإعلانات</h3>
-<div class="stats">
-<div class="stat"><span>الإعلانات المنشورة</span><strong id="reportAnnouncements">0</strong></div>
-</div>
-<h3>طلبات رموز أولياء الأمور</h3>
-<div class="stats">
-<div class="stat"><span>إجمالي الطلبات</span><strong id="reportRequests">0</strong></div>
-<div class="stat"><span>طلبات معلقة</span><strong id="reportPending">0</strong></div>
-<div class="stat"><span>طلبات موافق عليها</span><strong id="reportApproved">0</strong></div>
-<div class="stat"><span>طلبات مرفوضة</span><strong id="reportRejected">0</strong></div>
-</div>
-<p class="report-note small" id="reportUpdated">تُحدّث الإحصائيات عند تحميل البيانات.</p>
-<p class="small">الأرقام تعتمد على السجلات التي يعرضها الخادم حالياً.</p>
-</div>
-
-<div class="box hidden" id="studentsPanel">
-<h2>إدارة الطلبة</h2>
-<p id="studentMessage">إضافة طالب جديد أو تعديل بيانات طالب.</p>
-<form id="studentForm">
-<input id="studentNumber" placeholder="يُنشأ الرقم المدرسي تلقائياً" readonly>
-<input id="studentName" placeholder="الاسم الثلاثي للطالب" required>
-<input id="studentPhone" placeholder="رقم الهاتف">
-<input id="studentDepartment" placeholder="القسم">
-<input id="studentStage" placeholder="المرحلة">
-<input id="studentSection" placeholder="الشعبة">
-<button id="saveStudent" type="submit">إضافة الطالب</button>
-<button id="cancelEdit" class="cancelButton hidden" type="button">إلغاء التعديل</button>
-</form>
-<div class="toolbar">
-<button id="refreshStudents" type="button">تحديث قائمة الطلاب</button>
-<button id="importButton" type="button">استيراد Excel</button>
-<button id="exportButton" type="button">تصدير Excel</button>
-</div>
-<input id="excelFile" class="hidden" type="file" accept=".xlsx,.xls,.csv">
-<h3>البحث والتصفية</h3>
-<input id="searchStudent" placeholder="ابحث بالاسم الكامل أو الرقم المدرسي أو الهاتف">
-<div class="filters">
-<select id="filterDepartment"><option value="">كل الأقسام</option></select>
-<select id="filterStage"><option value="">كل المراحل</option></select>
-<select id="filterSection"><option value="">كل الشعب</option></select>
-</div>
-<h3>إحصائيات الطلبة</h3>
-<div class="stats">
-<div class="stat"><span>إجمالي الطلبة</span><strong id="studentTotal">0</strong></div>
-<div class="stat"><span>الأقسام</span><strong id="departmentTotal">0</strong></div>
-<div class="stat"><span>المراحل</span><strong id="stageTotal">0</strong></div>
-<div class="stat"><span>الشعب</span><strong id="sectionTotal">0</strong></div>
-</div>
-<div id="breakdown" class="small"></div>
-<div id="studentsList"></div>
-</div>
-
-<!-- قسم القاعات الامتحانية -->
-<div class="box hidden" id="examSeatsPanel">
-<h2>🏫 إدارة القاعات الامتحانية</h2>
-<p>توزيع الطلبة يدوياً على القاعات والمقاعد، ويظل التوزيع ثابتاً لجميع الامتحانات.</p>
-
-<form id="examSeatForm">
-<label for="examStudent">اختر الطالب</label>
-<select id="examStudent" required>
-<option value="">جارٍ تحميل قائمة الطلبة...</option>
-</select>
-
-<label for="examHallNumber">رقم القاعة</label>
+<!DOCTYPE html>  <html lang="ar" dir="rtl">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width,initial-scale=1">  
+<title>إدارة إعدادية الحرية المهنية</title>  
+<style>  
+html{scroll-behavior:smooth}  
+body{font-family:Arial,sans-serif;background:#f1f4f8;margin:0;padding:15px;text-align:center}  
+.box{background:#fff;max-width:850px;margin:20px auto;padding:20px;border-radius:14px;box-shadow:0 2px 12px #0002}  
+input,button,select,textarea{width:100%;box-sizing:border-box;padding:12px;margin:7px 0;border-radius:7px;font-size:16px}  
+input,select,textarea{border:1px solid #ccc}  
+textarea{min-height:100px}  
+button{background:#176b45;color:#fff;border:0;cursor:pointer}  
+button:disabled{opacity:.6}  
+.hidden{display:none}  
+.student,.notice{background:#f1f4f8;padding:12px;margin:10px 0;border-radius:8px;text-align:right;overflow-wrap:anywhere}  
+.editButton{background:#245b91}  
+.deleteButton{background:#c62828}  
+.cancelButton{background:#777}  
+.parent-code{background:#fff;border:2px dashed #176b45;border-radius:8px;padding:12px;margin:12px 0;text-align:center}  
+.parent-code strong{display:block;color:#176b45;margin-bottom:8px}  
+.code-value{display:block;direction:ltr;font-size:17px;font-weight:bold;color:#222;overflow-wrap:anywhere;padding:8px;background:#f1f4f8;border-radius:6px}  
+.copyButton{background:#176b45}  
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:15px 0}  
+.stat{background:#f1f4f8;padding:12px 5px;border-radius:9px}  
+.stat strong{display:block;font-size:24px;margin-top:8px}  
+.toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}  
+.toolbar button{margin:0}  
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}  
+.small{font-size:13px;color:#555}  
+#adminNav{position:sticky;top:5px;z-index:9999;max-width:850px;margin:8px auto;padding:8px;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 3px 12px #0002;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}  
+#adminNav.hidden{display:none}  
+#adminNav a{display:block;background:#176b45;color:white;text-decoration:none;padding:12px 5px;border-radius:8px;font-size:14px;font-weight:bold}  
+#adminNav a:last-child{background:#245b91}  
+#studentsPanel,#reportsPanel,#notificationsPanel,#announcementsPanel,#parentCodeRequestsPanel,#examSeatsPanel{scroll-margin-top:125px}  
+.report-title{color:#176b45}  
+.report-note{background:#f1f4f8;padding:10px;border-radius:8px}  
+@media(min-width:600px){#adminNav{grid-template-columns:repeat(3,minmax(0,1fr))}}  
+</style>  
+</head>  
+<body>  <div class="box">  
+<h2>إعدادية الحرية المهنية</h2>  
+<h3>لوحة الإدارة</h3>  
+<form id="loginForm">  
+<input id="email" type="email" placeholder="البريد الإلكتروني" required>  
+<input id="password" type="password" placeholder="كلمة المرور" required>  
+<button id="loginButton" type="submit">تسجيل الدخول</button>  
+</form>  
+<div id="dashboard" class="hidden">  
+<h3 id="welcome"></h3>  
+<p id="role"></p>  
+<button id="logoutButton">تسجيل الخروج</button>  
+</div>  
+<p id="message">يرجى تسجيل الدخول للمتابعة.</p>  
+</div>  <nav id="adminNav" class="hidden">  
+<a href="#studentsPanel">👨‍🎓 الطلبة</a>  
+<a href="#reportsPanel">📊 التقرير الإحصائي</a>  
+<a href="#examSeatsPanel">🏫 القاعات الامتحانية</a>  
+<a href="#parentCodeRequestsPanel">🔑 طلبات الرموز</a>  
+<a href="exam-hall-map.html" target="_blank" rel="opener">🗺️ خرائط القاعات الامتحانية</a>  
+<a href="#notificationsPanel">📢 التبليغات</a>  
+<a href="#announcementsPanel">📋 الإعلانات</a>  
+<a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">⬆ العودة للأعلى</a>  
+</nav>  <!-- التقرير الإحصائي -->  <div class="box hidden" id="reportsPanel">  
+<h2 class="report-title">📊 التقرير الإحصائي للمدرسة</h2>  
+<p>ملخص محدث لبيانات المدرسة في لوحة الإدارة.</p>  
+<h3>إحصائيات الطلبة</h3>  
+<div class="stats">  
+<div class="stat"><span>إجمالي الطلبة</span><strong id="reportStudents">0</strong></div>  
+<div class="stat"><span>الأقسام</span><strong id="reportDepartments">0</strong></div>  
+<div class="stat"><span>المراحل</span><strong id="reportStages">0</strong></div>  
+<div class="stat"><span>الشعب</span><strong id="reportSections">0</strong></div>  
+</div>  
+<h3>إحصائيات التبليغات</h3>  
+<div class="stats">  
+<div class="stat"><span>إجمالي التبليغات</span><strong id="reportNotifications">0</strong></div>  
+<div class="stat"><span>تمت القراءة</span><strong id="reportRead">0</strong></div>  
+<div class="stat"><span>لم تتم القراءة</span><strong id="reportUnread">0</strong></div>  
+</div>  
+<h3>إحصائيات الإعلانات</h3>  
+<div class="stats">  
+<div class="stat"><span>الإعلانات المنشورة</span><strong id="reportAnnouncements">0</strong></div>  
+</div>  
+<h3>طلبات رموز أولياء الأمور</h3>  
+<div class="stats">  
+<div class="stat"><span>إجمالي الطلبات</span><strong id="reportRequests">0</strong></div>  
+<div class="stat"><span>طلبات معلقة</span><strong id="reportPending">0</strong></div>  
+<div class="stat"><span>طلبات موافق عليها</span><strong id="reportApproved">0</strong></div>  
+<div class="stat"><span>طلبات مرفوضة</span><strong id="reportRejected">0</strong></div>  
+</div>  
+<p class="report-note small" id="reportUpdated">تُحدّث الإحصائيات عند تحميل البيانات.</p>  
+<p class="small">الأرقام تعتمد على السجلات التي يعرضها الخادم حالياً.</p>  
+</div>  <div class="box hidden" id="studentsPanel">  
+<h2>إدارة الطلبة</h2>  
+<p id="studentMessage">إضافة طالب جديد أو تعديل بيانات طالب.</p>  
+<form id="studentForm">  
+<input id="studentNumber" placeholder="يُنشأ الرقم المدرسي تلقائياً" readonly>  
+<input id="studentName" placeholder="الاسم الثلاثي للطالب" required>  
+<input id="studentPhone" placeholder="رقم الهاتف">  
+<input id="studentDepartment" placeholder="القسم">  
+<input id="studentStage" placeholder="المرحلة">  
+<input id="studentSection" placeholder="الشعبة">  
+<button id="saveStudent" type="submit">إضافة الطالب</button>  
+<button id="cancelEdit" class="cancelButton hidden" type="button">إلغاء التعديل</button>  
+</form>  
+<div class="toolbar">  
+<button id="refreshStudents" type="button">تحديث قائمة الطلاب</button>  
+<button id="importButton" type="button">استيراد Excel</button>  
+<button id="exportButton" type="button">تصدير Excel</button>  
+</div>  
+<input id="excelFile" class="hidden" type="file" accept=".xlsx,.xls,.csv">  
+<h3>البحث والتصفية</h3>  
+<input id="searchStudent" placeholder="ابحث بالاسم الكامل أو الرقم المدرسي أو الهاتف">  
+<div class="filters">  
+<select id="filterDepartment"><option value="">كل الأقسام</option></select>  
+<select id="filterStage"><option value="">كل المراحل</option></select>  
+<select id="filterSection"><option value="">كل الشعب</option></select>  
+</div>  
+<h3>إحصائيات الطلبة</h3>  
+<div class="stats">  
+<div class="stat"><span>إجمالي الطلبة</span><strong id="studentTotal">0</strong></div>  
+<div class="stat"><span>الأقسام</span><strong id="departmentTotal">0</strong></div>  
+<div class="stat"><span>المراحل</span><strong id="stageTotal">0</strong></div>  
+<div class="stat"><span>الشعب</span><strong id="sectionTotal">0</strong></div>  
+</div>  
+<div id="breakdown" class="small"></div>  
+<div id="studentsList"></div>  
+</div>  <!-- قسم القاعات الامتحانية -->  <div class="box hidden" id="examSeatsPanel">  
+<h2>🏫 إدارة القاعات الامتحانية</h2>  
+<p>توزيع الطلبة يدوياً على القاعات والمقاعد، ويظل التوزيع ثابتاً لجميع الامتحانات.</p>  <form id="examSeatForm">  
+<label for="examStudent">اختر الطالب</label>  
+<select id="examStudent" required>  
+<option value="">جارٍ تحميل قائمة الطلبة...</option>  
+</select>  <label for="examHallNumber">رقم القاعة</label>
 <input id="examHallNumber" type="text" placeholder="مثال: 1 أو A" required>
 
 <label for="examSeatNumber">رقم المقعد</label>
@@ -156,1225 +139,1192 @@ button:disabled{opacity:.6}
 
 <button id="saveExamSeat" type="submit">حفظ توزيع الطالب</button>
 <button id="cancelExamSeatEdit" class="cancelButton hidden" type="button">إلغاء التعديل</button>
-</form>
 
-<p id="examSeatMessage">اختر الطالب وحدد رقم القاعة والمقعد.</p>
-<button id="refreshExamSeats" type="button">تحديث توزيع القاعات</button>
-
-<h3>البحث في التوزيع</h3>
-<input id="searchExamSeat" placeholder="ابحث باسم الطالب أو الرقم المدرسي أو القاعة">
-
-<div id="examSeatsList"></div>
-</div>
-
-<div class="box hidden" id="notificationsPanel">
-<h2>إرسال التبليغات المدرسية</h2>
-<p>اختر طالباً محدداً أو جميع الطلبة لإرسال التبليغ.</p>
-<form id="notificationForm">
-<select id="notificationStudent" required>
-<option value="">اختر الطالب</option>
-<option value="all">جميع الطلبة</option>
-</select>
-<textarea id="notificationText" placeholder="اكتب نص التبليغ هنا..." required></textarea>
-<button id="sendNotification" type="submit">إرسال التبليغ</button>
-</form>
-<p id="noticeMessage">التبليغات المدرسية.</p>
-<h3>إحصائيات التبليغات</h3>
-<div class="stats">
-<div class="stat"><span>إجمالي التبليغات</span><strong id="totalNotifications">0</strong></div>
-<div class="stat"><span>تمت القراءة</span><strong id="readNotifications">0</strong></div>
-<div class="stat"><span>لم تتم القراءة</span><strong id="unreadNotifications">0</strong></div>
-</div>
-<button id="refreshNotifications" type="button">تحديث قائمة التبليغات</button>
-<div id="notificationsList"></div>
-</div>
-
-<div class="box hidden" id="announcementsPanel">
-<h2>إدارة إعلانات المدرسة</h2>
-<form id="announcementForm">
-<input id="announcementTitle" placeholder="عنوان الإعلان" required>
-<textarea id="announcementContent" placeholder="اكتب تفاصيل الإعلان هنا..." required></textarea>
-<button id="publishAnnouncement" type="submit">نشر الإعلان</button>
-</form>
-<p id="announcementMessage">إعلانات المدرسة</p>
-<button id="refreshAnnouncements" type="button">تحديث الإعلانات</button>
-<div id="announcementsList"></div>
-</div>
-
-<div class="box hidden" id="parentCodeRequestsPanel">
-<h2>طلبات رموز أولياء الأمور</h2>
-<p id="codeRequestsMessage">طلبات أولياء الأمور</p>
-<button id="refreshCodeRequests" type="button">تحديث الطلبات</button>
-<div id="codeRequestsList"></div>
-</div>
-
-<script type="module">
-  import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import{getAuth,signInWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-
-const firebaseConfig={
-apiKey:"AIzaSyBjXJf6wKPFCe51nQ9VS1lX6xlSPGfnbkI",
-authDomain:"hurriya-parents.firebaseapp.com",
-projectId:"hurriya-parents",
-storageBucket:"hurriya-parents.firebasestorage.app",
-messagingSenderId:"892114702898",
-appId:"1:892114702898:web:d6f5ab4067b0c58055e22b"
-};
-
-const auth=getAuth(initializeApp(firebaseConfig));
-const API_URL="https://hurriya-parents-api.adilhade20.workers.dev";
-const $=id=>document.getElementById(id);
-
-let editingId=null,currentStudents=[];
-let currentNotifications=[],currentAnnouncements=[],currentRequests=[];
-let examSeatEditingStudentId=null,currentExamSeats=[];
-
-async function apiRequest(path,method="GET",body=null){
-if(!auth.currentUser)throw Error("يرجى تسجيل الدخول من جديد.");
-const token=await auth.currentUser.getIdToken();
-const options={method,headers:{Authorization:"Bearer "+token}};
-if(body!==null){
-options.headers["Content-Type"]="application/json";
-options.body=JSON.stringify(body);
-}
-const response=await fetch(API_URL+path,options);
-let result;
-try{result=await response.json()}
-catch{throw Error("استجابة الخادم ليست بصيغة JSON.")}
-if(!response.ok)throw Error(result.message||result.error||"حدث خطأ في الخدمة.");
-return result;
-}
-
-function extractStudents(r){
-if(Array.isArray(r))return r;
-return r?.students||r?.results||r?.data?.students||r?.data||[];
-}
-
-function parentCode(s){
-return String(s.parent_code??s.parentCode??s.parent_code_value??s.code??"").trim();
-}
-
-function mergeNames(studentName,parentName){
-const student=String(studentName||"").trim();
-const parent=String(parentName||"").trim();
-if(!student)return parent;
-if(!parent)return student;
-if(student===parent||student.endsWith(" "+parent))return student;
-return student+" "+parent;
-}
-
-function fullStudentName(s){
-return mergeNames(s.student_name,s.parent_name);
-}
-
-function normalizeStudentName(value){
-return String(value||"").trim().replace(/\s+/g," ").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي");
-}
-
-function nextStudentNumber(reserved=new Set()){
-const used=new Set(currentStudents.map(s=>String(s.student_number||"").trim()).filter(Boolean));
-reserved.forEach(v=>used.add(String(v)));
-let max=2026000;
-used.forEach(v=>{if(/^\d+$/.test(v))max=Math.max(max,Number(v));});
-let candidate=max+1;
-while(used.has(String(candidate)))candidate++;
-return String(candidate);
-}
-
-async function copyCode(code,btn){
-try{
-await navigator.clipboard.writeText(code);
-btn.textContent="تم نسخ الكود";
-}catch{
-const t=document.createElement("textarea");
-t.value=code;
-document.body.appendChild(t);
-t.select();
-try{document.execCommand("copy");btn.textContent="تم نسخ الكود";}
-catch{alert("تعذر النسخ. انسخ الكود يدوياً.");}
-t.remove();
-}
-}
-
-function uniqueValues(key){
-return [...new Set(currentStudents.map(s=>String(s[key]||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ar"));
-}
-
-function updateReport(){
-const read=currentNotifications.filter(n=>n.read_at).length;
-const countStatus=status=>currentRequests.filter(r=>r.status===status).length;
-$("reportStudents").textContent=currentStudents.length;
-$("reportDepartments").textContent=uniqueValues("department").length;
-$("reportStages").textContent=uniqueValues("stage").length;
-$("reportSections").textContent=uniqueValues("section").length;
-$("reportNotifications").textContent=currentNotifications.length;
-$("reportRead").textContent=read;
-$("reportUnread").textContent=currentNotifications.length-read;
-$("reportAnnouncements").textContent=currentAnnouncements.length;
-$("reportRequests").textContent=currentRequests.length;
-$("reportPending").textContent=countStatus("pending");
-$("reportApproved").textContent=countStatus("approved");
-$("reportRejected").textContent=countStatus("rejected");
-$("reportUpdated").textContent="آخر تحديث: "+new Date().toLocaleString("ar-IQ");
-}
-
-function fillFilter(id,key,label){
-const el=$(id),old=el.value;
-el.replaceChildren(new Option(label,""));
-uniqueValues(key).forEach(v=>el.add(new Option(v,v)));
-if(uniqueValues(key).includes(old))el.value=old;
-}
-
-function updateStudentStats(){
-const filtered=getFilteredStudents();
-$("studentTotal").textContent=currentStudents.length;
-$("departmentTotal").textContent=uniqueValues("department").length;
-$("stageTotal").textContent=uniqueValues("stage").length;
-$("sectionTotal").textContent=uniqueValues("section").length;
-const counts=(key,title)=>{
-const m={};
-currentStudents.forEach(s=>{
-const v=s[key]||"غير محدد";
-m[v]=(m[v]||0)+1;
-});
-return `<b>${title}:</b> `+Object.entries(m).map(([k,v])=>`${escapeHtml(k)} (${v})`).join(" — ");
-};
-$("breakdown").innerHTML=[counts("department","حسب القسم"),counts("stage","حسب المرحلة"),counts("section","حسب الشعبة")].join("<br>");
-return filtered;
-}
-
-function escapeHtml(v){
-return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-
-function getFilteredStudents(){
-const q=$("searchStudent").value.trim().toLowerCase();
-const d=$("filterDepartment").value;
-const st=$("filterStage").value;
-const se=$("filterSection").value;
-return currentStudents.filter(s=>
-(!q||[fullStudentName(s),s.student_number,s.phone].some(v=>String(v||"").toLowerCase().includes(q)))&&
-(!d||s.department===d)&&(!st||s.stage===st)&&(!se||s.section===se)
-);
-}
-
-async function loadStudents(){
-try{
-$("studentMessage").textContent="جارٍ تحميل الطلاب...";
-currentStudents=extractStudents(await apiRequest("/students"));
-if(editingId===null&&$("studentNumber").value.trim()==="")$("studentNumber").value=nextStudentNumber();
-fillFilter("filterDepartment","department","كل الأقسام");
-fillFilter("filterStage","stage","كل المراحل");
-fillFilter("filterSection","section","كل الشعب");
-const sel=$("notificationStudent"),selected=sel.value;
-sel.replaceChildren(new Option("اختر الطالب",""),new Option("جميع الطلبة","all"));
-currentStudents.forEach(s=>sel.add(new Option(fullStudentName(s)||"طالب",s.id)));
-if([...sel.options].some(o=>o.value===selected))sel.value=selected;
-renderStudents();
-fillExamStudentOptions();
-updateReport();
-$("studentMessage").textContent="تم تحميل قائمة الطلاب. عدد الطلاب: "+currentStudents.length;
-}catch(e){$("studentMessage").textContent="تعذر تحميل الطلاب: "+e.message;}
-}
-
-function renderStudents(){
-const list=$("studentsList");
-list.replaceChildren();
-const students=updateStudentStats();
-if(!students.length){list.textContent="لا توجد نتائج مطابقة.";return;}
-students.forEach(s=>{
-const item=document.createElement("div");
-item.className="student";
-const h=document.createElement("strong");
-h.textContent=fullStudentName(s)||"اسم غير محدد";
-item.append(h);
-const p=document.createElement("p");
-p.textContent=`الرقم المدرسي: ${s.student_number||"غير محدد"}
-الهاتف: ${s.phone||"غير محدد"}
-القسم: ${s.department||"غير محدد"} — المرحلة: ${s.stage||"غير محدد"} — الشعبة: ${s.section||"غير محدد"}`;
-item.append(p);
-const cb=document.createElement("div");
-cb.className="parent-code";
-const ct=document.createElement("strong");
-ct.textContent="كود ولي الأمر";
-cb.append(ct);
-const code=parentCode(s);
-const cv=document.createElement("span");
-cv.className="code-value";
-cv.textContent=code||"الكود غير موجود في بيانات الخادم";
-cb.append(cv);
-if(code){
-const b=document.createElement("button");
-b.className="copyButton";
-b.textContent="نسخ كود ولي الأمر";
-b.onclick=()=>copyCode(code,b);
-cb.append(b);
-}
-item.append(cb);
-const edit=document.createElement("button");
-edit.className="editButton";
-edit.textContent="تعديل بيانات الطالب";
-edit.onclick=()=>{
-editingId=s.id;
-$("studentNumber").value=s.student_number||"";
-$("studentName").value=fullStudentName(s);
-$("studentPhone").value=s.phone||"";
-$("studentDepartment").value=s.department||"";
-$("studentStage").value=s.stage||"";
-$("studentSection").value=s.section||"";
-$("saveStudent").textContent="حفظ التعديل";
-$("cancelEdit").classList.remove("hidden");
-$("studentForm").scrollIntoView({behavior:"smooth"});
-};
-item.append(edit);
-const del=document.createElement("button");
-del.className="deleteButton";
-del.textContent="حذف الطالب";
-del.onclick=async()=>{
-if(!confirm(`هل أنت متأكد من حذف الطالب ${fullStudentName(s)}؟ سيتم حذف تبليغاته المرتبطة به.`))return;
-del.disabled=true;
-try{
-await apiRequest("/students/"+encodeURIComponent(s.id),"DELETE");
-if(String(editingId)===String(s.id))resetStudentForm();
-await loadStudents();
-await loadExamSeats();
-alert("تم حذف الطالب بنجاح.");
-}catch(e){del.disabled=false;alert("تعذر حذف الطالب: "+e.message);}
-};
-item.append(del);
-list.append(item);
-});
-}
-
-function resetStudentForm(){
-$("studentForm").reset();
-editingId=null;
-$("studentNumber").value=nextStudentNumber();
-$("saveStudent").textContent="إضافة الطالب";
-$("cancelEdit").classList.add("hidden");
-}
-
-// القاعات الامتحانية
-function fillExamStudentOptions(selected=""){
-const select=$("examStudent");
-select.replaceChildren(new Option("اختر الطالب",""));
-currentStudents.forEach(s=>{
-const label=fullStudentName(s)+" — "+(s.student_number||"بدون رقم");
-select.add(new Option(label,String(s.id)));
-});
-if(selected)select.value=String(selected);
-}
-
-function resetExamSeatForm(){
-$("examSeatForm").reset();
-examSeatEditingStudentId=null;
-$("examStudent").disabled=false;
-$("saveExamSeat").textContent="حفظ توزيع الطالب";
-$("cancelExamSeatEdit").classList.add("hidden");
-}
-
-function renderExamSeats(){
-const list=$("examSeatsList");
-list.replaceChildren();
-const q=$("searchExamSeat").value.trim().toLowerCase();
-const filtered=currentExamSeats.filter(a=>
-!q||[
-a.student_name,a.student_number,a.hall_number,a.seat_number,
-a.department,a.stage,a.section
-].some(v=>String(v||"").toLowerCase().includes(q))
-);
-if(!filtered.length){
-list.textContent="لا توجد نتائج أو لم يتم توزيع الطلبة بعد.";
-return;
-}
-filtered.forEach(a=>{
-const item=document.createElement("div");
-item.className="student";
-const title=document.createElement("strong");
-title.textContent=a.student_name||"طالب غير معروف";
-const details=document.createElement("p");
-details.textContent=
-"الرقم المدرسي: "+(a.student_number||"غير محدد")+
-"\nالقسم: "+(a.department||"غير محدد")+
-" — المرحلة: "+(a.stage||"غير محدد")+
-" — الشعبة: "+(a.section||"غير محدد")+
-"\nالقاعة: "+a.hall_number+" — المقعد: "+a.seat_number;
-details.style.whiteSpace="pre-line";
-item.append(title,details);
-const edit=document.createElement("button");
-edit.className="editButton";
-edit.textContent="تعديل القاعة أو المقعد";
-edit.onclick=()=>{
-examSeatEditingStudentId=String(a.student_id);
-$("examStudent").value=String(a.student_id);
-$("examStudent").disabled=true;
-$("examHallNumber").value=a.hall_number;
-$("examSeatNumber").value=a.seat_number;
-$("saveExamSeat").textContent="حفظ تعديل التوزيع";
-$("cancelExamSeatEdit").classList.remove("hidden");
-$("examSeatForm").scrollIntoView({behavior:"smooth"});
-};
-const del=document.createElement("button");
-del.className="deleteButton";
-del.textContent="حذف التوزيع";
-del.onclick=async()=>{
-if(!confirm("هل تريد حذف توزيع الطالب "+(a.student_name||"")+"؟"))return;
-del.disabled=true;
-try{
-await apiRequest("/exam-seats/"+encodeURIComponent(a.student_id),"DELETE");
-await loadExamSeats();
-$("examSeatMessage").textContent="تم حذف التوزيع.";
-}catch(e){
-del.disabled=false;
-alert("تعذر حذف التوزيع: "+e.message);
-}
-};
-item.append(edit,del);
-list.append(item);
-});
-}
-
-async function loadExamSeats(){
-$("examSeatMessage").textContent="جارٍ تحميل توزيع القاعات...";
-try{
-const result=await apiRequest("/exam-seats");
-currentExamSeats=Array.isArray(result.assignments)?result.assignments:[];
-renderExamSeats();
-$("examSeatMessage").textContent="عدد الطلبة الموزعين: "+currentExamSeats.length;
-}catch(e){
-$("examSeatMessage").textContent="تعذر تحميل توزيع القاعات: "+e.message;
-}
-}
-
-$("examSeatForm").addEventListener("submit",async e=>{
-e.preventDefault();
-const studentId=examSeatEditingStudentId||$("examStudent").value;
-const hall=$("examHallNumber").value.trim();
-const seat=$("examSeatNumber").value.trim();
-if(!studentId||!hall||!seat){
-alert("يرجى اختيار الطالب وإدخال رقم القاعة والمقعد.");
-return;
-}
-$("saveExamSeat").disabled=true;
-$("examSeatMessage").textContent="جارٍ حفظ التوزيع...";
-try{
-const result=await apiRequest("/exam-seats","POST",{
-student_id:Number(studentId),
-hall_number:hall,
-seat_number:seat
-});
-$("examSeatMessage").textContent=result.message||"تم حفظ توزيع الطالب بنجاح.";
-resetExamSeatForm();
-await loadExamSeats();
-}catch(e){
-$("examSeatMessage").textContent="تعذر حفظ التوزيع: "+e.message;
-alert("تعذر حفظ التوزيع: "+e.message);
-}finally{
-$("saveExamSeat").disabled=false;
-}
-});
-
-$("cancelExamSeatEdit").onclick=()=>{
-resetExamSeatForm();
-$("examSeatMessage").textContent="تم إلغاء تعديل التوزيع.";
-};
-
-$("refreshExamSeats").onclick=loadExamSeats;
-$("searchExamSeat").addEventListener("input",renderExamSeats);
-// إعدادات صفوف وأعمدة القاعات الامتحانية
-(function(){
-  const panel = $("examSeatsPanel");
-  const anchor = $("examSeatMessage");
-  if (!panel || !anchor) return;
-
-  const area = document.createElement("div");
-  area.className = "student";
-  area.innerHTML = `
-    <h3>⚙️ إعداد خريطة القاعة</h3>
-    <label for="layoutHallNumber">رقم القاعة</label>
-    <input id="layoutHallNumber" type="text" placeholder="مثال: 1 أو A">
-    <label for="layoutRowCount">عدد الصفوف</label>
-    <input id="layoutRowCount" type="number" min="1" max="30" value="5">
-    <label for="layoutColumnCount">عدد الأعمدة</label>
-    <input id="layoutColumnCount" type="number" min="1" max="30" value="6">
-    <button id="saveHallLayout" type="button">حفظ إعدادات القاعة</button>
-    <p id="hallLayoutMessage" class="small">الإعدادات تحفظ في قاعدة بيانات المدرسة وتظهر على الهواتف الأخرى.</p>
-    <div id="hallLayoutsList"></div>
-  `;
-  anchor.insertAdjacentElement("afterend", area);
-
-  const message = $("hallLayoutMessage");
-  const layoutsList = $("hallLayoutsList");
-
-  function showLayouts(layouts){
-    layoutsList.replaceChildren();
-    if (!layouts.length) {
-      layoutsList.textContent = "لا توجد إعدادات محفوظة للقاعات بعد.";
-      return;
-    }
-    layouts.forEach(layout => {
-      const row = document.createElement("div");
-      row.className = "notice";
-      row.textContent =
-        "القاعة " + layout.hall_number +
-        " — الصفوف: " + layout.row_count +
-        " — الأعمدة: " + layout.column_count;
-      const choose = document.createElement("button");
-      choose.type = "button";
-      choose.className = "editButton";
-      choose.textContent = "تحميل الإعدادات";
-      choose.onclick = () => {
-        $("layoutHallNumber").value = layout.hall_number;
-        $("layoutRowCount").value = layout.row_count;
-        $("layoutColumnCount").value = layout.column_count;
-        message.textContent = "تم تحميل إعدادات القاعة في الحقول. يمكنك تعديلها ثم الحفظ.";
-      };
-      row.appendChild(choose);
-      layoutsList.appendChild(row);
-    });
-  }
-
-  async function loadHallLayouts(){
-    try {
-      message.textContent = "جارٍ تحميل إعدادات القاعات...";
-      const result = await apiRequest("/exam-hall-layouts");
-      showLayouts(Array.isArray(result.layouts) ? result.layouts : []);
-      message.textContent = "تم تحميل إعدادات القاعات المحفوظة.";
-    } catch (error) {
-      message.textContent = "تعذر تحميل الإعدادات: " + error.message;
-    }
-  }
-
-  $("saveHallLayout").onclick = async () => {
-    const hall = $("layoutHallNumber").value.trim();
-    const rows = Number($("layoutRowCount").value);
-    const columns = Number($("layoutColumnCount").value);
-
-    if (!hall || !Number.isInteger(rows) || !Number.isInteger(columns) ||
-        rows < 1 || rows > 30 || columns < 1 || columns > 30) {
-      message.textContent = "أدخل رقم القاعة وعدداً صحيحاً للصفوف والأعمدة من 1 إلى 30.";
-      return;
-    }
-
-    const button = $("saveHallLayout");
-    button.disabled = true;
-    message.textContent = "جارٍ حفظ الإعدادات...";
-    try {
-      const result = await apiRequest("/exam-hall-layouts", "PUT", {
-        hall_number: hall,
-        row_count: rows,
-        column_count: columns
-      });
-      message.textContent = result.message || "تم حفظ إعدادات القاعة بنجاح.";
-      await loadHallLayouts();
-    } catch (error) {
-      message.textContent = "تعذر حفظ الإعدادات: " + error.message;
-    } finally {
-      button.disabled = false;
-    }
-  };
-
-  const previousLoadExamSeatsForLayouts = loadExamSeats;
-  loadExamSeats = async function(){
-    await previousLoadExamSeatsForLayouts();
-    await loadHallLayouts();
-  };
-})();
+</form>  <p id="examSeatMessage">اختر الطالب وحدد رقم القاعة والمقعد.</p>  
+<button id="refreshExamSeats" type="button">تحديث توزيع القاعات</button>  <h3>البحث في التوزيع</h3>  
+<input id="searchExamSeat" placeholder="ابحث باسم الطالب أو الرقم المدرسي أو القاعة">  <div id="examSeatsList"></div>  
+</div>  <div class="box hidden" id="notificationsPanel">  
+<h2>إرسال التبليغات المدرسية</h2>  
+<p>اختر طالباً محدداً أو جميع الطلبة لإرسال التبليغ.</p>  
+<form id="notificationForm">  
+<select id="notificationStudent" required>  
+<option value="">اختر الطالب</option>  
+<option value="all">جميع الطلبة</option>  
+</select>  
+<textarea id="notificationText" placeholder="اكتب نص التبليغ هنا..." required></textarea>  
+<button id="sendNotification" type="submit">إرسال التبليغ</button>  
+</form>  
+<p id="noticeMessage">التبليغات المدرسية.</p>  
+<h3>إحصائيات التبليغات</h3>  
+<div class="stats">  
+<div class="stat"><span>إجمالي التبليغات</span><strong id="totalNotifications">0</strong></div>  
+<div class="stat"><span>تمت القراءة</span><strong id="readNotifications">0</strong></div>  
+<div class="stat"><span>لم تتم القراءة</span><strong id="unreadNotifications">0</strong></div>  
+</div>  
+<button id="refreshNotifications" type="button">تحديث قائمة التبليغات</button>  
+<div id="notificationsList"></div>  
+</div>  <div class="box hidden" id="announcementsPanel">  
+<h2>إدارة إعلانات المدرسة</h2>  
+<form id="announcementForm">  
+<input id="announcementTitle" placeholder="عنوان الإعلان" required>  
+<textarea id="announcementContent" placeholder="اكتب تفاصيل الإعلان هنا..." required></textarea>  
+<button id="publishAnnouncement" type="submit">نشر الإعلان</button>  
+</form>  
+<p id="announcementMessage">إعلانات المدرسة</p>  
+<button id="refreshAnnouncements" type="button">تحديث الإعلانات</button>  
+<div id="announcementsList"></div>  
+</div>  <div class="box hidden" id="parentCodeRequestsPanel">  
+<h2>طلبات رموز أولياء الأمور</h2>  
+<p id="codeRequestsMessage">طلبات أولياء الأمور</p>  
+<button id="refreshCodeRequests" type="button">تحديث الطلبات</button>  
+<div id="codeRequestsList"></div>  
+</div>  <script type="module">  
+  import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";  
+import{getAuth,signInWithEmailAndPassword,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";  
   
-// طلبات رموز أولياء الأمور
-const requestsList=$("codeRequestsList");
+const firebaseConfig={  
+apiKey:"AIzaSyBjXJf6wKPFCe51nQ9VS1lX6xlSPGfnbkI",  
+authDomain:"hurriya-parents.firebaseapp.com",  
+projectId:"hurriya-parents",  
+storageBucket:"hurriya-parents.firebasestorage.app",  
+messagingSenderId:"892114702898",  
+appId:"1:892114702898:web:d6f5ab4067b0c58055e22b"  
+};  
+  
+const auth=getAuth(initializeApp(firebaseConfig));  
+const API_URL="https://hurriya-parents-api.adilhade20.workers.dev";  
+const $=id=>document.getElementById(id);  
+  
+let editingId=null,currentStudents=[];  
+let currentNotifications=[],currentAnnouncements=[],currentRequests=[];  
+let examSeatEditingStudentId=null,currentExamSeats=[];  
+  
+async function apiRequest(path,method="GET",body=null){  
+if(!auth.currentUser)throw Error("يرجى تسجيل الدخول من جديد.");  
+const token=await auth.currentUser.getIdToken();  
+const options={method,headers:{Authorization:"Bearer "+token}};  
+if(body!==null){  
+options.headers["Content-Type"]="application/json";  
+options.body=JSON.stringify(body);  
+}  
+const response=await fetch(API_URL+path,options);  
+let result;  
+try{result=await response.json()}  
+catch{throw Error("استجابة الخادم ليست بصيغة JSON.")}  
+if(!response.ok)throw Error(result.message||result.error||"حدث خطأ في الخدمة.");  
+return result;  
+}  
+  
+function extractStudents(r){  
+if(Array.isArray(r))return r;  
+return r?.students||r?.results||r?.data?.students||r?.data||[];  
+}  
+  
+function parentCode(s){  
+return String(s.parent_code??s.parentCode??s.parent_code_value??s.code??"").trim();  
+}  
+  
+function mergeNames(studentName,parentName){  
+const student=String(studentName||"").trim();  
+const parent=String(parentName||"").trim();  
+if(!student)return parent;  
+if(!parent)return student;  
+if(student===parent||student.endsWith(" "+parent))return student;  
+return student+" "+parent;  
+}  
+  
+function fullStudentName(s){  
+return mergeNames(s.student_name,s.parent_name);  
+}  
+  
+function normalizeStudentName(value){  
+return String(value||"").trim().replace(/\s+/g," ").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي");  
+}  
+  
+function nextStudentNumber(reserved=new Set()){  
+const used=new Set(currentStudents.map(s=>String(s.student_number||"").trim()).filter(Boolean));  
+reserved.forEach(v=>used.add(String(v)));  
+let max=2026000;  
+used.forEach(v=>{if(/^\d+$/.test(v))max=Math.max(max,Number(v));});  
+let candidate=max+1;  
+while(used.has(String(candidate)))candidate++;  
+return String(candidate);  
+}  
+  
+async function copyCode(code,btn){  
+try{  
+await navigator.clipboard.writeText(code);  
+btn.textContent="تم نسخ الكود";  
+}catch{  
+const t=document.createElement("textarea");  
+t.value=code;  
+document.body.appendChild(t);  
+t.select();  
+try{document.execCommand("copy");btn.textContent="تم نسخ الكود";}  
+catch{alert("تعذر النسخ. انسخ الكود يدوياً.");}  
+t.remove();  
+}  
+}  
+  
+function uniqueValues(key){  
+return [...new Set(currentStudents.map(s=>String(s[key]||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ar"));  
+}  
+  
+function updateReport(){  
+const read=currentNotifications.filter(n=>n.read_at).length;  
+const countStatus=status=>currentRequests.filter(r=>r.status===status).length;  
+$("reportStudents").textContent=currentStudents.length;  
+$("reportDepartments").textContent=uniqueValues("department").length;  
+$("reportStages").textContent=uniqueValues("stage").length;  
+$("reportSections").textContent=uniqueValues("section").length;  
+$("reportNotifications").textContent=currentNotifications.length;  
+$("reportRead").textContent=read;  
+$("reportUnread").textContent=currentNotifications.length-read;  
+$("reportAnnouncements").textContent=currentAnnouncements.length;  
+$("reportRequests").textContent=currentRequests.length;  
+$("reportPending").textContent=countStatus("pending");  
+$("reportApproved").textContent=countStatus("approved");  
+$("reportRejected").textContent=countStatus("rejected");  
+$("reportUpdated").textContent="آخر تحديث: "+new Date().toLocaleString("ar-IQ");  
+}  
+  
+function fillFilter(id,key,label){  
+const el=$(id),old=el.value;  
+el.replaceChildren(new Option(label,""));  
+uniqueValues(key).forEach(v=>el.add(new Option(v,v)));  
+if(uniqueValues(key).includes(old))el.value=old;  
+}  
+  
+function updateStudentStats(){  
+const filtered=getFilteredStudents();  
+$("studentTotal").textContent=currentStudents.length;  
+$("departmentTotal").textContent=uniqueValues("department").length;  
+$("stageTotal").textContent=uniqueValues("stage").length;  
+$("sectionTotal").textContent=uniqueValues("section").length;  
+const counts=(key,title)=>{  
+const m={};  
+currentStudents.forEach(s=>{  
+const v=s[key]||"غير محدد";  
+m[v]=(m[v]||0)+1;  
+});  
+return `<b>${title}:</b> `+Object.entries(m).map(([k,v])=>`${escapeHtml(k)} (${v})`).join(" — ");  
+};  
+$("breakdown").innerHTML=[counts("department","حسب القسم"),counts("stage","حسب المرحلة"),counts("section","حسب الشعبة")].join("<br>");  
+return filtered;  
+}  
+  
+function escapeHtml(v){  
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));  
+}  
+  
+function getFilteredStudents(){  
+const q=$("searchStudent").value.trim().toLowerCase();  
+const d=$("filterDepartment").value;  
+const st=$("filterStage").value;  
+const se=$("filterSection").value;  
+return currentStudents.filter(s=>  
+(!q||[fullStudentName(s),s.student_number,s.phone].some(v=>String(v||"").toLowerCase().includes(q)))&&  
+(!d||s.department===d)&&(!st||s.stage===st)&&(!se||s.section===se)  
+);  
+}  
+  
+async function loadStudents(){  
+try{  
+$("studentMessage").textContent="جارٍ تحميل الطلاب...";  
+currentStudents=extractStudents(await apiRequest("/students"));  
+if(editingId===null&&$("studentNumber").value.trim()==="")$("studentNumber").value=nextStudentNumber();  
+fillFilter("filterDepartment","department","كل الأقسام");  
+fillFilter("filterStage","stage","كل المراحل");  
+fillFilter("filterSection","section","كل الشعب");  
+const sel=$("notificationStudent"),selected=sel.value;  
+sel.replaceChildren(new Option("اختر الطالب",""),new Option("جميع الطلبة","all"));  
+currentStudents.forEach(s=>sel.add(new Option(fullStudentName(s)||"طالب",s.id)));  
+if([...sel.options].some(o=>o.value===selected))sel.value=selected;  
+renderStudents();  
+fillExamStudentOptions();  
+updateReport();  
+$("studentMessage").textContent="تم تحميل قائمة الطلاب. عدد الطلاب: "+currentStudents.length;  
+}catch(e){$("studentMessage").textContent="تعذر تحميل الطلاب: "+e.message;}  
+}  
+  
+function renderStudents(){  
+const list=$("studentsList");  
+list.replaceChildren();  
+const students=updateStudentStats();  
+if(!students.length){list.textContent="لا توجد نتائج مطابقة.";return;}  
+students.forEach(s=>{  
+const item=document.createElement("div");  
+item.className="student";  
+const h=document.createElement("strong");  
+h.textContent=fullStudentName(s)||"اسم غير محدد";  
+item.append(h);  
+const p=document.createElement("p");  
+p.textContent=`الرقم المدرسي: ${s.student_number||"غير محدد"}  
+الهاتف: ${s.phone||"غير محدد"}  
+القسم: ${s.department||"غير محدد"} — المرحلة: ${s.stage||"غير محدد"} — الشعبة: ${s.section||"غير محدد"}`;  
+item.append(p);  
+const cb=document.createElement("div");  
+cb.className="parent-code";  
+const ct=document.createElement("strong");  
+ct.textContent="كود ولي الأمر";  
+cb.append(ct);  
+const code=parentCode(s);  
+const cv=document.createElement("span");  
+cv.className="code-value";  
+cv.textContent=code||"الكود غير موجود في بيانات الخادم";  
+cb.append(cv);  
+if(code){  
+const b=document.createElement("button");  
+b.className="copyButton";  
+b.textContent="نسخ كود ولي الأمر";  
+b.onclick=()=>copyCode(code,b);  
+cb.append(b);  
+}  
+item.append(cb);  
+const edit=document.createElement("button");  
+edit.className="editButton";  
+edit.textContent="تعديل بيانات الطالب";  
+edit.onclick=()=>{  
+editingId=s.id;  
+$("studentNumber").value=s.student_number||"";  
+$("studentName").value=fullStudentName(s);  
+$("studentPhone").value=s.phone||"";  
+$("studentDepartment").value=s.department||"";  
+$("studentStage").value=s.stage||"";  
+$("studentSection").value=s.section||"";  
+$("saveStudent").textContent="حفظ التعديل";  
+$("cancelEdit").classList.remove("hidden");  
+$("studentForm").scrollIntoView({behavior:"smooth"});  
+};  
+item.append(edit);  
+const del=document.createElement("button");  
+del.className="deleteButton";  
+del.textContent="حذف الطالب";  
+del.onclick=async()=>{  
+if(!confirm(`هل أنت متأكد من حذف الطالب ${fullStudentName(s)}؟ سيتم حذف تبليغاته المرتبطة به.`))return;  
+del.disabled=true;  
+try{  
+await apiRequest("/students/"+encodeURIComponent(s.id),"DELETE");  
+if(String(editingId)===String(s.id))resetStudentForm();  
+await loadStudents();  
+await loadExamSeats();  
+alert("تم حذف الطالب بنجاح.");  
+}catch(e){del.disabled=false;alert("تعذر حذف الطالب: "+e.message);}  
+};  
+item.append(del);  
+list.append(item);  
+});  
+}  
+  
+function resetStudentForm(){  
+$("studentForm").reset();  
+editingId=null;  
+$("studentNumber").value=nextStudentNumber();  
+$("saveStudent").textContent="إضافة الطالب";  
+$("cancelEdit").classList.add("hidden");  
+}  
+  
+// القاعات الامتحانية  
+function fillExamStudentOptions(selected=""){  
+const select=$("examStudent");  
+select.replaceChildren(new Option("اختر الطالب",""));  
+currentStudents.forEach(s=>{  
+const label=fullStudentName(s)+" — "+(s.student_number||"بدون رقم");  
+select.add(new Option(label,String(s.id)));  
+});  
+if(selected)select.value=String(selected);  
+}  
+  
+function resetExamSeatForm(){  
+$("examSeatForm").reset();  
+examSeatEditingStudentId=null;  
+$("examStudent").disabled=false;  
+$("saveExamSeat").textContent="حفظ توزيع الطالب";  
+$("cancelExamSeatEdit").classList.add("hidden");  
+}  
+  
+function renderExamSeats(){  
+const list=$("examSeatsList");  
+list.replaceChildren();  
+const q=$("searchExamSeat").value.trim().toLowerCase();  
+const filtered=currentExamSeats.filter(a=>  
+!q||[  
+a.student_name,a.student_number,a.hall_number,a.seat_number,  
+a.department,a.stage,a.section  
+].some(v=>String(v||"").toLowerCase().includes(q))  
+);  
+if(!filtered.length){  
+list.textContent="لا توجد نتائج أو لم يتم توزيع الطلبة بعد.";  
+return;  
+}  
+filtered.forEach(a=>{  
+const item=document.createElement("div");  
+item.className="student";  
+const title=document.createElement("strong");  
+title.textContent=a.student_name||"طالب غير معروف";  
+const details=document.createElement("p");  
+details.textContent=  
+"الرقم المدرسي: "+(a.student_number||"غير محدد")+  
+"\nالقسم: "+(a.department||"غير محدد")+  
+" — المرحلة: "+(a.stage||"غير محدد")+  
+" — الشعبة: "+(a.section||"غير محدد")+  
+"\nالقاعة: "+a.hall_number+" — المقعد: "+a.seat_number;  
+details.style.whiteSpace="pre-line";  
+item.append(title,details);  
+const edit=document.createElement("button");  
+edit.className="editButton";  
+edit.textContent="تعديل القاعة أو المقعد";  
+edit.onclick=()=>{  
+examSeatEditingStudentId=String(a.student_id);  
+$("examStudent").value=String(a.student_id);  
+$("examStudent").disabled=true;  
+$("examHallNumber").value=a.hall_number;  
+$("examSeatNumber").value=a.seat_number;  
+$("saveExamSeat").textContent="حفظ تعديل التوزيع";  
+$("cancelExamSeatEdit").classList.remove("hidden");  
+$("examSeatForm").scrollIntoView({behavior:"smooth"});  
+};  
+const del=document.createElement("button");  
+del.className="deleteButton";  
+del.textContent="حذف التوزيع";  
+del.onclick=async()=>{  
+if(!confirm("هل تريد حذف توزيع الطالب "+(a.student_name||"")+"؟"))return;  
+del.disabled=true;  
+try{  
+await apiRequest("/exam-seats/"+encodeURIComponent(a.student_id),"DELETE");  
+await loadExamSeats();  
+$("examSeatMessage").textContent="تم حذف التوزيع.";  
+}catch(e){  
+del.disabled=false;  
+alert("تعذر حذف التوزيع: "+e.message);  
+}  
+};  
+item.append(edit,del);  
+list.append(item);  
+});  
+}  
+  
+async function loadExamSeats(){  
+$("examSeatMessage").textContent="جارٍ تحميل توزيع القاعات...";  
+try{  
+const result=await apiRequest("/exam-seats");  
+currentExamSeats=Array.isArray(result.assignments)?result.assignments:[];  
+renderExamSeats();  
+$("examSeatMessage").textContent="عدد الطلبة الموزعين: "+currentExamSeats.length;  
+}catch(e){  
+$("examSeatMessage").textContent="تعذر تحميل توزيع القاعات: "+e.message;  
+}  
+}  
+  
+$("examSeatForm").addEventListener("submit",async e=>{  
+e.preventDefault();  
+const studentId=examSeatEditingStudentId||$("examStudent").value;  
+const hall=$("examHallNumber").value.trim();  
+const seat=$("examSeatNumber").value.trim();  
+if(!studentId||!hall||!seat){  
+alert("يرجى اختيار الطالب وإدخال رقم القاعة والمقعد.");  
+return;  
+}  
+$("saveExamSeat").disabled=true;  
+$("examSeatMessage").textContent="جارٍ حفظ التوزيع...";  
+try{  
+const result=await apiRequest("/exam-seats","POST",{  
+student_id:Number(studentId),  
+hall_number:hall,  
+seat_number:seat  
+});  
+$("examSeatMessage").textContent=result.message||"تم حفظ توزيع الطالب بنجاح.";  
+resetExamSeatForm();  
+await loadExamSeats();  
+}catch(e){  
+$("examSeatMessage").textContent="تعذر حفظ التوزيع: "+e.message;  
+alert("تعذر حفظ التوزيع: "+e.message);  
+}finally{  
+$("saveExamSeat").disabled=false;  
+}  
+});  
+  
+$("cancelExamSeatEdit").onclick=()=>{  
+resetExamSeatForm();  
+$("examSeatMessage").textContent="تم إلغاء تعديل التوزيع.";  
+};  
+  
+$("refreshExamSeats").onclick=loadExamSeats;  
+$("searchExamSeat").addEventListener("input",renderExamSeats);  
+// إعدادات صفوف وأعمدة القاعات الامتحانية  
+(function(){  
+  const panel = $("examSeatsPanel");  
+  const anchor = $("examSeatMessage");  
+  if (!panel || !anchor) return;  
+  
+  const area = document.createElement("div");  
+  area.className = "student";  
+  area.innerHTML = `  
+    <h3>⚙️ إعداد خريطة القاعة</h3>  
+    <label for="layoutHallNumber">رقم القاعة</label>  
+    <input id="layoutHallNumber" type="text" placeholder="مثال: 1 أو A">  
+    <label for="layoutRowCount">عدد الصفوف</label>  
+    <input id="layoutRowCount" type="number" min="1" max="30" value="5">  
+    <label for="layoutColumnCount">عدد الأعمدة</label>  
+    <input id="layoutColumnCount" type="number" min="1" max="30" value="6">  
+    <button id="saveHallLayout" type="button">حفظ إعدادات القاعة</button>  
+    <p id="hallLayoutMessage" class="small">الإعدادات تحفظ في قاعدة بيانات المدرسة وتظهر على الهواتف الأخرى.</p>  
+    <div id="hallLayoutsList"></div>  
+  `;  
+  anchor.insertAdjacentElement("afterend", area);  
+  
+  const message = $("hallLayoutMessage");  
+  const layoutsList = $("hallLayoutsList");  
+  
+  function showLayouts(layouts){  
+    layoutsList.replaceChildren();  
+    if (!layouts.length) {  
+      layoutsList.textContent = "لا توجد إعدادات محفوظة للقاعات بعد.";  
+      return;  
+    }  
+    layouts.forEach(layout => {  
+      const row = document.createElement("div");  
+      row.className = "notice";  
+      row.textContent =  
+        "القاعة " + layout.hall_number +  
+        " — الصفوف: " + layout.row_count +  
+        " — الأعمدة: " + layout.column_count;  
+      const choose = document.createElement("button");  
+      choose.type = "button";  
+      choose.className = "editButton";  
+      choose.textContent = "تحميل الإعدادات";  
+      choose.onclick = () => {  
+        $("layoutHallNumber").value = layout.hall_number;  
+        $("layoutRowCount").value = layout.row_count;  
+        $("layoutColumnCount").value = layout.column_count;  
+        message.textContent = "تم تحميل إعدادات القاعة في الحقول. يمكنك تعديلها ثم الحفظ.";  
+      };  
+      row.appendChild(choose);  
+      layoutsList.appendChild(row);  
+    });  
+  }  
+  
+  async function loadHallLayouts(){  
+    try {  
+      message.textContent = "جارٍ تحميل إعدادات القاعات...";  
+      const result = await apiRequest("/exam-hall-layouts");  
+      showLayouts(Array.isArray(result.layouts) ? result.layouts : []);  
+      message.textContent = "تم تحميل إعدادات القاعات المحفوظة.";  
+    } catch (error) {  
+      message.textContent = "تعذر تحميل الإعدادات: " + error.message;  
+    }  
+  }  
+  
+  $("saveHallLayout").onclick = async () => {  
+    const hall = $("layoutHallNumber").value.trim();  
+    const rows = Number($("layoutRowCount").value);  
+    const columns = Number($("layoutColumnCount").value);  
+  
+    if (!hall || !Number.isInteger(rows) || !Number.isInteger(columns) ||  
+        rows < 1 || rows > 30 || columns < 1 || columns > 30) {  
+      message.textContent = "أدخل رقم القاعة وعدداً صحيحاً للصفوف والأعمدة من 1 إلى 30.";  
+      return;  
+    }  
+  
+    const button = $("saveHallLayout");  
+    button.disabled = true;  
+    message.textContent = "جارٍ حفظ الإعدادات...";  
+    try {  
+      const result = await apiRequest("/exam-hall-layouts", "PUT", {  
+        hall_number: hall,  
+        row_count: rows,  
+        column_count: columns  
+      });  
+      message.textContent = result.message || "تم حفظ إعدادات القاعة بنجاح.";  
+      await loadHallLayouts();  
+    } catch (error) {  
+      message.textContent = "تعذر حفظ الإعدادات: " + error.message;  
+    } finally {  
+      button.disabled = false;  
+    }  
+  };  
+  
+  const previousLoadExamSeatsForLayouts = loadExamSeats;  
+  loadExamSeats = async function(){  
+    await previousLoadExamSeatsForLayouts();  
+    await loadHallLayouts();  
+  };  
+})();  
+    
+// طلبات رموز أولياء الأمور  
+const requestsList=$("codeRequestsList");  
+  
+async function loadParentCodeRequests(){  
+requestsList.textContent="جارٍ تحميل الطلبات...";  
+try{  
+const response=await fetch(API_URL+"/parent-code-requests",{  
+headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken()}  
+});  
+const data=await response.json();  
+if(!response.ok)throw new Error(data.error||"تعذر تحميل الطلبات");  
+currentRequests=Array.isArray(data.requests)?data.requests:[];  
+requestsList.innerHTML="";  
+updateReport();  
+if(!currentRequests.length){  
+requestsList.textContent="لا توجد طلبات حالياً";  
+return;  
+}  
+currentRequests.forEach(request=>{  
+const item=document.createElement("div");  
+item.style.cssText="background:#f1f4f8;padding:12px;margin:10px 0;border-radius:8px";  
+const title=document.createElement("p");  
+title.textContent="الطالب: "+request.student_name+  
+"\nاسم ولي الأمر: "+(request.guardian_name||"غير مسجل")+  
+"\nرقم الهاتف: "+(request.guardian_phone||"غير مسجل")+  
+"\nنوع الطلب: "+(request.request_type==="recovery"?"استعادة رمز ولي الأمر":"طلب رمز ولي الأمر لأول مرة")+  
+"\nالحالة: "+request.status;  
+title.style.whiteSpace="pre-line";  
+item.appendChild(title);  
+if(request.status==="pending"){  
+["approved","rejected"].forEach(status=>{  
+const button=document.createElement("button");  
+button.textContent=status==="approved"?"موافقة":"رفض";  
+button.onclick=async()=>{  
+try{  
+const token=await auth.currentUser.getIdToken();  
+const result=await fetch(API_URL+"/parent-code-requests/"+request.id,{  
+method:"PUT",  
+headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},  
+body:JSON.stringify({status})  
+});  
+const answer=await result.json();  
+if(!result.ok)throw new Error(answer.error||"تعذر تحديث الطلب");  
+alert(answer.message||"تم تحديث الطلب");  
+await loadParentCodeRequests();  
+}catch(error){alert(error.message);}  
+};  
+item.appendChild(button);  
+});  
+}  
+const deleteButton=document.createElement("button");  
+deleteButton.className="deleteButton";  
+deleteButton.textContent="حذف الطلب";  
+deleteButton.onclick=async()=>{  
+if(!confirm("هل أنت متأكد من حذف طلب ولي الأمر للطالب "+request.student_name+"؟"))return;  
+deleteButton.disabled=true;  
+try{  
+const token=await auth.currentUser.getIdToken();  
+const result=await fetch(API_URL+"/parent-code-requests/"+request.id,{  
+method:"DELETE",headers:{Authorization:"Bearer "+token}  
+});  
+const answer=await result.json();  
+if(!result.ok)throw new Error(answer.error||"تعذر حذف الطلب");  
+alert(answer.message||"تم حذف الطلب بنجاح");  
+await loadParentCodeRequests();  
+}catch(error){deleteButton.disabled=false;alert(error.message);}  
+};  
+item.appendChild(deleteButton);  
+requestsList.appendChild(item);  
+});  
+}catch(error){  
+currentRequests=[];  
+updateReport();  
+requestsList.textContent=error.message;  
+}  
+}  
+  
+$("refreshCodeRequests").addEventListener("click",loadParentCodeRequests);  
+  
+// تسجيل الدخول  
+$("loginForm").addEventListener("submit",async e=>{  
+e.preventDefault();  
+$("loginButton").disabled=true;  
+$("message").textContent="جارٍ التحقق من الحساب...";  
+["studentsPanel","reportsPanel","notificationsPanel","announcementsPanel","parentCodeRequestsPanel","examSeatsPanel","adminNav"].forEach(id=>$(id).classList.add("hidden"));  
+try{  
+const result=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);  
+const token=await result.user.getIdToken(true);  
+const r=await fetch(API_URL+"/auth/role",{  
+method:"POST",  
+headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},  
+body:"{}"  
+});  
+const data=await r.json();  
+if(!r.ok||!data.authorized){  
+await signOut(auth);  
+throw Error(data.message||data.error||"لم يتم منح الحساب صلاحية.");  
+}  
+$("loginForm").classList.add("hidden");  
+$("dashboard").classList.remove("hidden");  
+$("adminNav").classList.remove("hidden");  
+["studentsPanel","reportsPanel","notificationsPanel","announcementsPanel","parentCodeRequestsPanel","examSeatsPanel"].forEach(id=>$(id).classList.remove("hidden"));  
+$("welcome").textContent="مرحباً بك: "+result.user.email;  
+$("role").textContent=data.role==="manager"?"الصلاحية: مدير النظام":"الصلاحية: موظف";  
+$("message").textContent=data.message||"تم تسجيل الدخول بنجاح.";  
+await loadStudents();  
+await loadNotifications();  
+await loadAnnouncements();  
+await loadParentCodeRequests();  
+await loadExamSeats();  
+updateReport();  
+}catch(e){  
+console.error(e);  
+$("message").textContent=e.message;  
+}finally{$("loginButton").disabled=false;}  
+});  
+  
+// حفظ بيانات الطالب  
+$("studentForm").addEventListener("submit",async e=>{  
+e.preventDefault();  
+const data={  
+student_number:editingId!==null?$("studentNumber").value.trim():($("studentNumber").value.trim()||nextStudentNumber()),  
+student_name:$("studentName").value.trim(),  
+parent_name:"",  
+phone:$("studentPhone").value.trim(),  
+department:$("studentDepartment").value.trim(),  
+stage:$("studentStage").value.trim(),  
+section:$("studentSection").value.trim()  
+};  
+if(!data.student_number||!data.student_name)return alert("يرجى إدخال الاسم الكامل.");  
+const duplicate=currentStudents.find(s=>String(s.student_number||"")===data.student_number&&String(s.id)!==String(editingId));  
+if(duplicate)return alert("هذا الرقم المدرسي مسجل لطالب آخر.");  
+const normalizedName=normalizeStudentName(data.student_name);  
+const duplicateName=currentStudents.find(s=>normalizeStudentName(fullStudentName(s))===normalizedName&&String(s.id)!==String(editingId));  
+if(duplicateName&&!confirm("تنبيه: يوجد طالب آخر بالاسم نفسه ("+fullStudentName(duplicateName)+"). إذا كانا طالبين مختلفين يمكنك المتابعة. هل تريد المتابعة؟"))return;  
+$("saveStudent").disabled=true;  
+try{  
+if(editingId!==null)await apiRequest("/students/"+editingId,"PUT",data);  
+else await apiRequest("/students","POST",data);  
+resetStudentForm();  
+await loadStudents();  
+$("studentMessage").textContent="تم حفظ بيانات الطالب بنجاح.";  
+}catch(e){  
+alert("تعذر الحفظ: "+e.message);  
+$("studentMessage").textContent="تعذر الحفظ: "+e.message;  
+}finally{$("saveStudent").disabled=false;}  
+});  
+  
+$("cancelEdit").onclick=()=>{  
+resetStudentForm();  
+$("studentMessage").textContent="تم إلغاء التعديل.";  
+};  
+$("refreshStudents").onclick=loadStudents;  
+["searchStudent","filterDepartment","filterStage","filterSection"].forEach(id=>$(id).addEventListener(id==="searchStudent"?"input":"change",renderStudents));  
+  
+// Excel  
+let xlsxLoading=null;  
+async function ensureXLSX(){  
+if(window.XLSX)return window.XLSX;  
+if(!xlsxLoading){  
+xlsxLoading=new Promise((resolve,reject)=>{  
+const s=document.createElement("script");  
+s.src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";  
+s.onload=()=>resolve(window.XLSX);  
+s.onerror=()=>reject(Error("تعذر تحميل مكتبة Excel. تحقق من اتصال الإنترنت."));  
+document.head.append(s);  
+});  
+}  
+return xlsxLoading;  
+}  
+$("importButton").onclick=()=>$("excelFile").click();  
+  
+$("excelFile").onchange=async e=>{  
+const file=e.target.files[0];  
+if(!file)return;  
+try{  
+const XLSX=await ensureXLSX();  
+const data=await file.arrayBuffer();  
+const wb=XLSX.read(data,{type:"array"});  
+const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});  
+if(!rows.length)throw Error("الملف لا يحتوي على بيانات.");  
+if(rows.length>500)throw Error("الحد الأقصى للاستيراد هو 500 طالب في المرة الواحدة.");  
+const get=(r,names)=>{  
+for(const n of names){  
+const key=Object.keys(r).find(k=>String(k).trim().toLowerCase()===n.toLowerCase());  
+if(key!==undefined)return String(r[key]??"").trim();  
+}  
+return "";  
+};  
+const students=rows.map(r=>{  
+const studentName=get(r,["الاسم الثلاثي للطالب","الاسم الكامل","اسم الطالب وولي الأمر","اسم الطالب","الاسم","student_name","student name","name"]);  
+const parentName=get(r,["اسم ولي الأمر","ولي الأمر","parent_name","parent name"]);  
+return{  
+student_number:get(r,["الرقم المدرسي","رقم الطالب","student_number","student number","رقم مدرسي"]),  
+student_name:mergeNames(studentName,parentName),  
+parent_name:"",  
+phone:get(r,["رقم الهاتف","الهاتف","phone","student_phone"]),  
+department:get(r,["القسم","department"]),  
+stage:get(r,["المرحلة","stage"]),  
+section:get(r,["الشعبة","section"])  
+};  
+});  
+const seen=new Set(students.map(s=>s.student_number).filter(Boolean));  
+for(let i=0;i<students.length;i++){  
+const s=students[i];  
+if(!s.student_name)throw Error(`الصف ${i+2}: الاسم الكامل مطلوب.`);  
+if(!s.student_number){s.student_number=nextStudentNumber(seen);seen.add(s.student_number);}  
+else if(students.slice(0,i).some(x=>x.student_number===s.student_number))throw Error(`الرقم المدرسي ${s.student_number} مكرر داخل الملف.`);  
+}  
+const duplicateNameWarnings=[];  
+const warningKeys=new Set();  
+const addNameWarning=(name,otherName,number,otherNumber)=>{  
+const key=[normalizeStudentName(name),String(number||""),String(otherNumber||"")].sort().join("|");  
+if(!warningKeys.has(key)){warningKeys.add(key);duplicateNameWarnings.push("الاسم: "+name+" (الرقم المدرسي: "+(number||"غير محدد")+")");}  
+};  
+students.forEach((s,index)=>{  
+const normalized=normalizeStudentName(s.student_name);  
+if(!normalized)return;  
+const existing=currentStudents.find(old=>normalizeStudentName(fullStudentName(old))===normalized&&String(old.student_number||"")!==String(s.student_number||""));  
+if(existing)addNameWarning(s.student_name,fullStudentName(existing),s.student_number,existing.student_number);  
+const previous=students.slice(0,index).find(old=>normalizeStudentName(old.student_name)===normalized&&String(old.student_number||"")!==String(s.student_number||""));  
+if(previous)addNameWarning(s.student_name,previous.student_name,s.student_number,previous.student_number);  
+});  
+if(duplicateNameWarnings.length&&!confirm("تنبيه: توجد أسماء طلبة مكررة في ملف Excel أو في قاعدة البيانات:\n"+duplicateNameWarnings.join("\n")+"\nإذا كان الطلبة مختلفين يمكنك المتابعة. هل تريد المتابعة؟"))return;  
+if(!confirm(`سيتم إرسال ${students.length} سجل. سيُحدّث الطالب الموجود عند تطابق الرقم المدرسي، وتُضاف الأرقام الجديدة. متابعة؟`))return;  
+$("studentMessage").textContent="جارٍ استيراد البيانات...";  
+const result=await apiRequest("/students/import","POST",{students});  
+await loadStudents();  
+alert(result.message||`اكتمل الاستيراد. المضاف: ${result.added??"-"}، المحدّث: ${result.updated??"-"}`);  
+}catch(err){  
+alert("تعذر استيراد الملف: "+err.message);  
+$("studentMessage").textContent="تعذر الاستيراد: "+err.message;  
+}finally{e.target.value="";}  
+};  
+  
+$("exportButton").onclick=async()=>{  
+try{  
+const XLSX=await ensureXLSX();  
+const rows=currentStudents.map(s=>({  
+"الرقم المدرسي":s.student_number||"",  
+"الاسم الكامل":fullStudentName(s),  
+"رقم الهاتف":s.phone||"",  
+"القسم":s.department||"",  
+"المرحلة":s.stage||"",  
+"الشعبة":s.section||""  
+}));  
+const ws=XLSX.utils.json_to_sheet(rows);  
+const wb=XLSX.utils.book_new();  
+XLSX.utils.book_append_sheet(wb,ws,"الطلبة");  
+XLSX.writeFile(wb,"طلبة_إعدادية_الحرية_المهنية.xlsx");  
+}catch(e){alert("تعذر تصدير Excel: "+e.message);}  
+};  
+  
+// إرسال التبليغ  
+$("notificationForm").addEventListener("submit",async e=>{  
+e.preventDefault();  
+const selected=$("notificationStudent").value;  
+const text=$("notificationText").value.trim();  
+if(!selected||!text)return alert("يرجى اختيار الطالب وكتابة التبليغ.");  
+const all=selected==="all";  
+if(all&&!confirm("سيتم إرسال التبليغ إلى جميع الطلبة. هل أنت متأكد؟"))return;  
+$("sendNotification").disabled=true;  
+$("noticeMessage").textContent="جارٍ إرسال التبليغ...";  
+try{  
+const result=await apiRequest("/notifications","POST",all?{all:true,message:text}:{student_id:Number(selected),message:text});  
+$("notificationForm").reset();  
+await loadNotifications();  
+const details=[];  
+details.push(result.message||"تم حفظ التبليغ بنجاح.");  
+if(result.count!==undefined)details.push("عدد التبليغات: "+result.count);  
+if(result.push_attempted!==undefined)details.push("عدد الأجهزة التي جرت محاولة الإرسال إليها: "+result.push_attempted);  
+if(result.push_sent!==undefined)details.push("عدد الإشعارات التي قبلتها خدمة Firebase: "+result.push_sent);  
+if(result.push_error)details.push("سبب تعذر الإرسال: "+result.push_error);  
+if(Array.isArray(result.push_failures)&&result.push_failures.length){  
+details.push("تفاصيل أخطاء الإرسال:");  
+result.push_failures.forEach((failure,index)=>details.push((index+1)+". "+String(failure)));  
+}  
+if(result.push_attempted===0&&!result.push_error&&result.push_sent===undefined)details.push("لم يرجع الخادم تفاصيل إرسال إشعار الهاتف.");  
+if(result.push_attempted>0&&result.push_sent===0&&!result.push_error&&(!Array.isArray(result.push_failures)||!result.push_failures.length))details.push("لم يقبل Firebase أي طلب إرسال، ولم يوضح الخادم سبباً.");  
+$("noticeMessage").textContent=details.join("\n");  
+alert(details.join("\n"));  
+}catch(err){  
+$("noticeMessage").textContent="تعذر إرسال التبليغ: "+err.message;  
+alert(err.message);  
+}finally{$("sendNotification").disabled=false;}  
+});  
+  
+function updateNotificationStats(a){  
+const read=a.filter(n=>n.read_at).length;  
+$("totalNotifications").textContent=a.length;  
+$("readNotifications").textContent=read;  
+$("unreadNotifications").textContent=a.length-read;  
+}  
+  
+async function loadNotifications(){  
+try{  
+$("noticeMessage").textContent="جارٍ تحميل التبليغات...";  
+const r=await apiRequest("/notifications");  
+const a=Array.isArray(r)?r:(r.notifications||r.results||[]);  
+currentNotifications=a;  
+$("notificationsList").replaceChildren();  
+updateNotificationStats(a);  
+updateReport();  
+if(!a.length)$("notificationsList").textContent="لا توجد تبليغات مسجلة حالياً.";  
+a.forEach(n=>{  
+const item=document.createElement("div");  
+item.className="notice";  
+const h=document.createElement("strong");  
+h.textContent="الطالب: "+(n.student_name||"غير معروف");  
+const p=document.createElement("p");  
+p.textContent=n.message||"";  
+const d=document.createElement("small");  
+d.textContent="تاريخ الإرسال: "+(n.created_at||"غير محدد");  
+const st=document.createElement("p");  
+st.textContent=n.read_at?"الحالة: تمت القراءة":"الحالة: لم تتم القراءة بعد";  
+const del=document.createElement("button");  
+del.className="deleteButton";  
+del.type="button";  
+del.textContent="حذف التبليغ";  
+del.onclick=async()=>{  
+if(!confirm("هل أنت متأكد من حذف هذا التبليغ؟"))return;  
+del.disabled=true;  
+try{  
+const result=await apiRequest("/notifications/"+encodeURIComponent(n.id),"DELETE");  
+await loadNotifications();  
+alert(result.message||"تم حذف التبليغ بنجاح.");  
+}catch(e){del.disabled=false;alert("تعذر حذف التبليغ: "+e.message);}  
+};  
+item.append(h,p,d,st,del);  
+$("notificationsList").append(item);  
+});  
+$("noticeMessage").textContent="تم تحميل سجل التبليغات.";  
+}catch(e){$("noticeMessage").textContent="تعذر تحميل التبليغات: "+e.message;}  
+}  
+$("refreshNotifications").onclick=loadNotifications;  
+  
+// تحميل الإعلانات  
+async function loadAnnouncements(){  
+try{  
+$("announcementMessage").textContent="جارٍ تحميل الإعلانات...";  
+const result=await apiRequest("/announcements");  
+const announcements=result.announcements||[];  
+currentAnnouncements=announcements;  
+const list=$("announcementsList");  
+list.replaceChildren();  
+updateReport();  
+if(!announcements.length)list.textContent="لا توجد إعلانات منشورة حالياً.";  
+announcements.forEach(a=>{  
+const item=document.createElement("div");  
+item.className="notice";  
+const title=document.createElement("strong");  
+title.textContent=a.title||"";  
+const content=document.createElement("p");  
+content.textContent=a.content||"";  
+const date=document.createElement("small");  
+date.textContent="تاريخ النشر: "+(a.created_at||"");  
+const del=document.createElement("button");  
+del.className="deleteButton";  
+del.type="button";  
+del.textContent="حذف الإعلان";  
+del.onclick=async()=>{  
+if(!confirm("هل تريد حذف هذا الإعلان؟"))return;  
+del.disabled=true;  
+try{  
+const r=await apiRequest("/announcements/"+encodeURIComponent(a.id),"DELETE");  
+await loadAnnouncements();  
+alert(r.message||"تم حذف الإعلان.");  
+}catch(e){del.disabled=false;alert("تعذر حذف الإعلان: "+e.message);}  
+};  
+item.append(title,content,date,del);  
+list.append(item);  
+});  
+$("announcementMessage").textContent="تم تحميل الإعلانات.";  
+}catch(e){$("announcementMessage").textContent="تعذر تحميل الإعلانات: "+e.message;}  
+}  
+  
+// نشر إعلان  
+$("announcementForm").addEventListener("submit",async e=>{  
+e.preventDefault();  
+const title=$("announcementTitle").value.trim();  
+const content=$("announcementContent").value.trim();  
+if(!title||!content)return alert("يرجى إدخال عنوان الإعلان ومحتواه.");  
+$("publishAnnouncement").disabled=true;  
+$("announcementMessage").textContent="جارٍ نشر الإعلان...";  
+try{  
+const result=await apiRequest("/announcements","POST",{title,content});  
+$("announcementForm").reset();  
+await loadAnnouncements();  
+$("announcementMessage").textContent=result.message||"تم نشر الإعلان بنجاح.";  
+}catch(e){$("announcementMessage").textContent="تعذر نشر الإعلان: "+e.message;}  
+finally{$("publishAnnouncement").disabled=false;}  
+});  
+$("refreshAnnouncements").onclick=loadAnnouncements;  
+  
+// تسجيل الخروج  
+$("logoutButton").onclick=async()=>{  
+await signOut(auth);  
+$("loginForm").reset();  
+$("loginForm").classList.remove("hidden");  
+$("dashboard").classList.add("hidden");  
+["adminNav","studentsPanel","reportsPanel","notificationsPanel","announcementsPanel","parentCodeRequestsPanel","examSeatsPanel"].forEach(id=>$(id).classList.add("hidden"));  
+$("studentsList").replaceChildren();  
+$("notificationsList").replaceChildren();  
+$("announcementsList").replaceChildren();  
+$("codeRequestsList").replaceChildren();  
+$("examSeatsList").replaceChildren();  
+$("codeRequestsMessage").textContent="طلبات أولياء الأمور";  
+$("announcementForm").reset();  
+currentStudents=[];  
+currentNotifications=[];  
+currentAnnouncements=[];  
+currentRequests=[];  
+currentExamSeats=[];  
+editingId=null;  
+examSeatEditingStudentId=null;  
+["totalNotifications","readNotifications","unreadNotifications","reportStudents","reportDepartments","reportStages","reportSections","reportNotifications","reportRead","reportUnread","reportAnnouncements","reportRequests","reportPending","reportApproved","reportRejected"].forEach(id=>$(id).textContent="0");  
+$("reportUpdated").textContent="تُحدّث الإحصائيات عند تحميل البيانات.";  
+};  
+  // تقرير إحصائيات القاعات الامتحانية  
+(function(){  
+  
+const heading=$("examSeatsPanel").querySelector("h2");  
+  
+heading.insertAdjacentHTML("afterend",`  
+<div class="stats" id="examSeatStats">  
+  <div class="stat">  
+    <span>الطلبة الموزعون</span>  
+    <strong id="examAssignedCount">0</strong>  
+  </div>  
+  <div class="stat">  
+    <span>القاعات المستخدمة</span>  
+    <strong id="examHallCount">0</strong>  
+  </div>  
+  <div class="stat">  
+    <span>المقاعد المشغولة</span>  
+    <strong id="examOccupiedCount">0</strong>  
+  </div>  
+  <div class="stat">  
+    <span>الطلبة غير الموزعين</span>  
+    <strong id="examUnassignedCount">0</strong>  
+  </div>  
+</div>  
+`);  
+  
+function updateExamSeatStats(){  
+  
+const assignedIds=new Set(  
+currentExamSeats.map(a=>String(a.student_id))  
+);  
+  
+const halls=new Set(  
+currentExamSeats  
+.map(a=>String(a.hall_number||"").trim())  
+.filter(Boolean)  
+);  
+  
+$("examAssignedCount").textContent=assignedIds.size;  
+$("examHallCount").textContent=halls.size;  
+$("examOccupiedCount").textContent=currentExamSeats.length;  
+  
+$("examUnassignedCount").textContent=  
+currentStudents.filter(s=>!assignedIds.has(String(s.id))).length;  
+  
+}  
+  
+const originalLoadExamSeats=loadExamSeats;  
+  
+loadExamSeats=async function(){  
+await originalLoadExamSeats();  
+updateExamSeatStats();  
+};  
+  
+$("refreshExamSeats").onclick=loadExamSeats;  
+  
+updateExamSeatStats();  
+  
+})();  
+  // التقارير التفصيلية للقاعات الامتحانية  
+(function(){  
+  
+const stats=document.getElementById("examSeatStats");  
+if(!stats)return;  
+  
+stats.insertAdjacentHTML("afterend",`  
+<div class="box" id="examHallReports">  
+<h3>📋 التقارير التفصيلية للقاعات</h3>  
+<p>عرض الطلبة الموزعين في كل قاعة وطباعة تقرير مستقل.</p>  
+<div id="examHallReportsList"></div>  
+</div>  
+`);  
+  
+function safe(value){  
+return String(value??"").replace(/[&<>"']/g,c=>({  
+"&":"&amp;",  
+"<":"&lt;",  
+">":"&gt;",  
+'"':"&quot;",  
+"'":"&#39;"  
+}[c]));  
+}  
+  
+function sortSeats(records){  
+return [...records].sort((a,b)=>  
+String(a.seat_number||"").localeCompare(  
+String(b.seat_number||""),"ar",{numeric:true}  
+)  
+);  
+}  
+  
+  
+function printHall(hall,records){  
+  
+const win=window.open("","_blank");  
+  
+if(!win){  
+alert("يرجى السماح بفتح النوافذ المنبثقة للطباعة.");  
+return;  
+}  
+  
+const sorted=sortSeats(records);  
+  
+const rows=sorted.map((s,i)=>`  
+<tr>  
+<td>${i+1}</td>  
+<td>${safe(s.student_name)}</td>  
+<td>${safe(s.student_number)}</td>  
+<td>${safe(s.seat_number)}</td>  
+<td>${safe(s.department)}</td>  
+<td>${safe(s.stage)}</td>  
+<td>${safe(s.section)}</td>  
+</tr>  
+`).join("");  
+  
+const now=new Date();  
+const printDate=now.toLocaleDateString("ar-IQ");  
+const printTime=now.toLocaleTimeString("ar-IQ");  
+  
+win.document.open();  
+win.document.write(`  
+<!DOCTYPE html>  
+<html lang="ar" dir="rtl">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width,initial-scale=1">  
+<title>تقرير القاعة ${safe(hall)}</title>  
+  
+<style>  
+@page{  
+size:A4 portrait;  
+margin:15mm 12mm 20mm 12mm;  
+  
+@bottom-center{  
+content:"صفحة " counter(page) " من " counter(pages);  
+font-family:Arial,sans-serif;  
+font-size:10px;  
+}  
+}  
+  
+body{  
+font-family:Arial,sans-serif;  
+color:#111;  
+margin:0;  
+}  
+  
+header{  
+text-align:center;  
+border-bottom:3px double #176b45;  
+padding-bottom:12px;  
+}  
+  
+h2{margin:8px 0}  
+h3{margin:12px 0}  
+  
+.school{  
+font-size:14px;  
+font-weight:bold;  
+margin-bottom:8px;  
+}  
+  
+.info{  
+display:flex;  
+justify-content:space-between;  
+flex-wrap:wrap;  
+gap:10px;  
+margin:18px 0;  
+padding:12px;  
+background:#eef5f0;  
+border:1px solid #176b45;  
+}  
+  
+table{  
+width:100%;  
+border-collapse:collapse;  
+font-size:12px;  
+}  
+  
+thead{  
+display:table-header-group;  
+}  
+  
+tr{  
+break-inside:avoid;  
+page-break-inside:avoid;  
+}  
+  
+th,td{  
+border:1px solid #555;  
+padding:8px 4px;  
+text-align:center;  
+}  
+  
+th{  
+background:#e8eee9;  
+}  
+  
+.total{  
+margin-top:15px;  
+font-weight:bold;  
+border-top:1px solid #777;  
+padding-top:10px;  
+}  
+  
+.date{  
+margin-top:15px;  
+font-size:12px;  
+}  
+  
+button{  
+padding:10px 25px;  
+margin:15px;  
+background:#176b45;  
+color:white;  
+border:0;  
+border-radius:6px;  
+font-size:16px;  
+}  
+  
+@media print{  
+button{display:none}  
+}  
+</style>  </head>  <body>  <header>  
+<div class="school">المديرية العامة للتعليم المهني</div>  
+<h2>إعدادية الحرية المهنية</h2>  
+<h3>كشف توزيع الطلبة في القاعات الامتحانية</h3>  
+</header>  <div class="info">  
+<strong>رقم القاعة: ${safe(hall)}</strong>  
+<strong>عدد الطلبة: ${sorted.length}</strong>  
+<strong>العام الدراسي: 2026 - 2027</strong>  
+</div>  <table>  
+<thead>  
+<tr>  
+<th>ت</th>  
+<th>اسم الطالب</th>  
+<th>الرقم المدرسي</th>  
+<th>المقعد</th>  
+<th>القسم</th>  
+<th>المرحلة</th>  
+<th>الشعبة</th>  
+</tr>  
+</thead>  <tbody>  
+${rows}  
+</tbody>  
+</table>  <p class="total">  
+إجمالي الطلبة في القاعة: ${sorted.length}  
+</p>  <p class="date">  
+تاريخ إعداد التقرير: ${printDate}  
+<br>  
+وقت إعداد التقرير: ${printTime}  
+</p>  <button onclick="window.print()">🖨️ طباعة التقرير</button>
 
-async function loadParentCodeRequests(){
-requestsList.textContent="جارٍ تحميل الطلبات...";
-try{
-const response=await fetch(API_URL+"/parent-code-requests",{
-headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken()}
-});
-const data=await response.json();
-if(!response.ok)throw new Error(data.error||"تعذر تحميل الطلبات");
-currentRequests=Array.isArray(data.requests)?data.requests:[];
-requestsList.innerHTML="";
-updateReport();
-if(!currentRequests.length){
-requestsList.textContent="لا توجد طلبات حالياً";
-return;
+</body>  
+</html>  
+`);  win.document.close();
 }
-currentRequests.forEach(request=>{
-const item=document.createElement("div");
-item.style.cssText="background:#f1f4f8;padding:12px;margin:10px 0;border-radius:8px";
-const title=document.createElement("p");
-title.textContent="الطالب: "+request.student_name+
-"\nاسم ولي الأمر: "+(request.guardian_name||"غير مسجل")+
-"\nرقم الهاتف: "+(request.guardian_phone||"غير مسجل")+
-"\nنوع الطلب: "+(request.request_type==="recovery"?"استعادة رمز ولي الأمر":"طلب رمز ولي الأمر لأول مرة")+
-"\nالحالة: "+request.status;
-title.style.whiteSpace="pre-line";
-item.appendChild(title);
-if(request.status==="pending"){
-["approved","rejected"].forEach(status=>{
-const button=document.createElement("button");
-button.textContent=status==="approved"?"موافقة":"رفض";
-button.onclick=async()=>{
-try{
-const token=await auth.currentUser.getIdToken();
-const result=await fetch(API_URL+"/parent-code-requests/"+request.id,{
-method:"PUT",
-headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
-body:JSON.stringify({status})
-});
-const answer=await result.json();
-if(!result.ok)throw new Error(answer.error||"تعذر تحديث الطلب");
-alert(answer.message||"تم تحديث الطلب");
-await loadParentCodeRequests();
-}catch(error){alert(error.message);}
-};
-item.appendChild(button);
-});
-}
-const deleteButton=document.createElement("button");
-deleteButton.className="deleteButton";
-deleteButton.textContent="حذف الطلب";
-deleteButton.onclick=async()=>{
-if(!confirm("هل أنت متأكد من حذف طلب ولي الأمر للطالب "+request.student_name+"؟"))return;
-deleteButton.disabled=true;
-try{
-const token=await auth.currentUser.getIdToken();
-const result=await fetch(API_URL+"/parent-code-requests/"+request.id,{
-method:"DELETE",headers:{Authorization:"Bearer "+token}
-});
-const answer=await result.json();
-if(!result.ok)throw new Error(answer.error||"تعذر حذف الطلب");
-alert(answer.message||"تم حذف الطلب بنجاح");
-await loadParentCodeRequests();
-}catch(error){deleteButton.disabled=false;alert(error.message);}
-};
-item.appendChild(deleteButton);
-requestsList.appendChild(item);
-});
-}catch(error){
-currentRequests=[];
-updateReport();
-requestsList.textContent=error.message;
-}
-}
-
-$("refreshCodeRequests").addEventListener("click",loadParentCodeRequests);
-
-// تسجيل الدخول
-$("loginForm").addEventListener("submit",async e=>{
-e.preventDefault();
-$("loginButton").disabled=true;
-$("message").textContent="جارٍ التحقق من الحساب...";
-["studentsPanel","reportsPanel","notificationsPanel","announcementsPanel","parentCodeRequestsPanel","examSeatsPanel","adminNav"].forEach(id=>$(id).classList.add("hidden"));
-try{
-const result=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
-const token=await result.user.getIdToken(true);
-const r=await fetch(API_URL+"/auth/role",{
-method:"POST",
-headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
-body:"{}"
-});
-const data=await r.json();
-if(!r.ok||!data.authorized){
-await signOut(auth);
-throw Error(data.message||data.error||"لم يتم منح الحساب صلاحية.");
-}
-$("loginForm").classList.add("hidden");
-$("dashboard").classList.remove("hidden");
-$("adminNav").classList.remove("hidden");
-["studentsPanel","reportsPanel","notificationsPanel","announcementsPanel","parentCodeRequestsPanel","examSeatsPanel"].forEach(id=>$(id).classList.remove("hidden"));
-$("welcome").textContent="مرحباً بك: "+result.user.email;
-$("role").textContent=data.role==="manager"?"الصلاحية: مدير النظام":"الصلاحية: موظف";
-$("message").textContent=data.message||"تم تسجيل الدخول بنجاح.";
-await loadStudents();
-await loadNotifications();
-await loadAnnouncements();
-await loadParentCodeRequests();
-await loadExamSeats();
-updateReport();
-}catch(e){
-console.error(e);
-$("message").textContent=e.message;
-}finally{$("loginButton").disabled=false;}
-});
-
-// حفظ بيانات الطالب
-$("studentForm").addEventListener("submit",async e=>{
-e.preventDefault();
-const data={
-student_number:editingId!==null?$("studentNumber").value.trim():($("studentNumber").value.trim()||nextStudentNumber()),
-student_name:$("studentName").value.trim(),
-parent_name:"",
-phone:$("studentPhone").value.trim(),
-department:$("studentDepartment").value.trim(),
-stage:$("studentStage").value.trim(),
-section:$("studentSection").value.trim()
-};
-if(!data.student_number||!data.student_name)return alert("يرجى إدخال الاسم الكامل.");
-const duplicate=currentStudents.find(s=>String(s.student_number||"")===data.student_number&&String(s.id)!==String(editingId));
-if(duplicate)return alert("هذا الرقم المدرسي مسجل لطالب آخر.");
-const normalizedName=normalizeStudentName(data.student_name);
-const duplicateName=currentStudents.find(s=>normalizeStudentName(fullStudentName(s))===normalizedName&&String(s.id)!==String(editingId));
-if(duplicateName&&!confirm("تنبيه: يوجد طالب آخر بالاسم نفسه ("+fullStudentName(duplicateName)+"). إذا كانا طالبين مختلفين يمكنك المتابعة. هل تريد المتابعة؟"))return;
-$("saveStudent").disabled=true;
-try{
-if(editingId!==null)await apiRequest("/students/"+editingId,"PUT",data);
-else await apiRequest("/students","POST",data);
-resetStudentForm();
-await loadStudents();
-$("studentMessage").textContent="تم حفظ بيانات الطالب بنجاح.";
-}catch(e){
-alert("تعذر الحفظ: "+e.message);
-$("studentMessage").textContent="تعذر الحفظ: "+e.message;
-}finally{$("saveStudent").disabled=false;}
-});
-
-$("cancelEdit").onclick=()=>{
-resetStudentForm();
-$("studentMessage").textContent="تم إلغاء التعديل.";
-};
-$("refreshStudents").onclick=loadStudents;
-["searchStudent","filterDepartment","filterStage","filterSection"].forEach(id=>$(id).addEventListener(id==="searchStudent"?"input":"change",renderStudents));
-
-// Excel
-let xlsxLoading=null;
-async function ensureXLSX(){
-if(window.XLSX)return window.XLSX;
-if(!xlsxLoading){
-xlsxLoading=new Promise((resolve,reject)=>{
-const s=document.createElement("script");
-s.src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
-s.onload=()=>resolve(window.XLSX);
-s.onerror=()=>reject(Error("تعذر تحميل مكتبة Excel. تحقق من اتصال الإنترنت."));
-document.head.append(s);
-});
-}
-return xlsxLoading;
-}
-$("importButton").onclick=()=>$("excelFile").click();
-
-$("excelFile").onchange=async e=>{
-const file=e.target.files[0];
-if(!file)return;
-try{
-const XLSX=await ensureXLSX();
-const data=await file.arrayBuffer();
-const wb=XLSX.read(data,{type:"array"});
-const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
-if(!rows.length)throw Error("الملف لا يحتوي على بيانات.");
-if(rows.length>500)throw Error("الحد الأقصى للاستيراد هو 500 طالب في المرة الواحدة.");
-const get=(r,names)=>{
-for(const n of names){
-const key=Object.keys(r).find(k=>String(k).trim().toLowerCase()===n.toLowerCase());
-if(key!==undefined)return String(r[key]??"").trim();
-}
-return "";
-};
-const students=rows.map(r=>{
-const studentName=get(r,["الاسم الثلاثي للطالب","الاسم الكامل","اسم الطالب وولي الأمر","اسم الطالب","الاسم","student_name","student name","name"]);
-const parentName=get(r,["اسم ولي الأمر","ولي الأمر","parent_name","parent name"]);
-return{
-student_number:get(r,["الرقم المدرسي","رقم الطالب","student_number","student number","رقم مدرسي"]),
-student_name:mergeNames(studentName,parentName),
-parent_name:"",
-phone:get(r,["رقم الهاتف","الهاتف","phone","student_phone"]),
-department:get(r,["القسم","department"]),
-stage:get(r,["المرحلة","stage"]),
-section:get(r,["الشعبة","section"])
-};
-});
-const seen=new Set(students.map(s=>s.student_number).filter(Boolean));
-for(let i=0;i<students.length;i++){
-const s=students[i];
-if(!s.student_name)throw Error(`الصف ${i+2}: الاسم الكامل مطلوب.`);
-if(!s.student_number){s.student_number=nextStudentNumber(seen);seen.add(s.student_number);}
-else if(students.slice(0,i).some(x=>x.student_number===s.student_number))throw Error(`الرقم المدرسي ${s.student_number} مكرر داخل الملف.`);
-}
-const duplicateNameWarnings=[];
-const warningKeys=new Set();
-const addNameWarning=(name,otherName,number,otherNumber)=>{
-const key=[normalizeStudentName(name),String(number||""),String(otherNumber||"")].sort().join("|");
-if(!warningKeys.has(key)){warningKeys.add(key);duplicateNameWarnings.push("الاسم: "+name+" (الرقم المدرسي: "+(number||"غير محدد")+")");}
-};
-students.forEach((s,index)=>{
-const normalized=normalizeStudentName(s.student_name);
-if(!normalized)return;
-const existing=currentStudents.find(old=>normalizeStudentName(fullStudentName(old))===normalized&&String(old.student_number||"")!==String(s.student_number||""));
-if(existing)addNameWarning(s.student_name,fullStudentName(existing),s.student_number,existing.student_number);
-const previous=students.slice(0,index).find(old=>normalizeStudentName(old.student_name)===normalized&&String(old.student_number||"")!==String(s.student_number||""));
-if(previous)addNameWarning(s.student_name,previous.student_name,s.student_number,previous.student_number);
-});
-if(duplicateNameWarnings.length&&!confirm("تنبيه: توجد أسماء طلبة مكررة في ملف Excel أو في قاعدة البيانات:\n"+duplicateNameWarnings.join("\n")+"\nإذا كان الطلبة مختلفين يمكنك المتابعة. هل تريد المتابعة؟"))return;
-if(!confirm(`سيتم إرسال ${students.length} سجل. سيُحدّث الطالب الموجود عند تطابق الرقم المدرسي، وتُضاف الأرقام الجديدة. متابعة؟`))return;
-$("studentMessage").textContent="جارٍ استيراد البيانات...";
-const result=await apiRequest("/students/import","POST",{students});
-await loadStudents();
-alert(result.message||`اكتمل الاستيراد. المضاف: ${result.added??"-"}، المحدّث: ${result.updated??"-"}`);
-}catch(err){
-alert("تعذر استيراد الملف: "+err.message);
-$("studentMessage").textContent="تعذر الاستيراد: "+err.message;
-}finally{e.target.value="";}
-};
-
-$("exportButton").onclick=async()=>{
-try{
-const XLSX=await ensureXLSX();
-const rows=currentStudents.map(s=>({
-"الرقم المدرسي":s.student_number||"",
-"الاسم الكامل":fullStudentName(s),
-"رقم الهاتف":s.phone||"",
-"القسم":s.department||"",
-"المرحلة":s.stage||"",
-"الشعبة":s.section||""
-}));
-const ws=XLSX.utils.json_to_sheet(rows);
-const wb=XLSX.utils.book_new();
-XLSX.utils.book_append_sheet(wb,ws,"الطلبة");
-XLSX.writeFile(wb,"طلبة_إعدادية_الحرية_المهنية.xlsx");
-}catch(e){alert("تعذر تصدير Excel: "+e.message);}
-};
-
-// إرسال التبليغ
-$("notificationForm").addEventListener("submit",async e=>{
-e.preventDefault();
-const selected=$("notificationStudent").value;
-const text=$("notificationText").value.trim();
-if(!selected||!text)return alert("يرجى اختيار الطالب وكتابة التبليغ.");
-const all=selected==="all";
-if(all&&!confirm("سيتم إرسال التبليغ إلى جميع الطلبة. هل أنت متأكد؟"))return;
-$("sendNotification").disabled=true;
-$("noticeMessage").textContent="جارٍ إرسال التبليغ...";
-try{
-const result=await apiRequest("/notifications","POST",all?{all:true,message:text}:{student_id:Number(selected),message:text});
-$("notificationForm").reset();
-await loadNotifications();
-const details=[];
-details.push(result.message||"تم حفظ التبليغ بنجاح.");
-if(result.count!==undefined)details.push("عدد التبليغات: "+result.count);
-if(result.push_attempted!==undefined)details.push("عدد الأجهزة التي جرت محاولة الإرسال إليها: "+result.push_attempted);
-if(result.push_sent!==undefined)details.push("عدد الإشعارات التي قبلتها خدمة Firebase: "+result.push_sent);
-if(result.push_error)details.push("سبب تعذر الإرسال: "+result.push_error);
-if(Array.isArray(result.push_failures)&&result.push_failures.length){
-details.push("تفاصيل أخطاء الإرسال:");
-result.push_failures.forEach((failure,index)=>details.push((index+1)+". "+String(failure)));
-}
-if(result.push_attempted===0&&!result.push_error&&result.push_sent===undefined)details.push("لم يرجع الخادم تفاصيل إرسال إشعار الهاتف.");
-if(result.push_attempted>0&&result.push_sent===0&&!result.push_error&&(!Array.isArray(result.push_failures)||!result.push_failures.length))details.push("لم يقبل Firebase أي طلب إرسال، ولم يوضح الخادم سبباً.");
-$("noticeMessage").textContent=details.join("\n");
-alert(details.join("\n"));
-}catch(err){
-$("noticeMessage").textContent="تعذر إرسال التبليغ: "+err.message;
-alert(err.message);
-}finally{$("sendNotification").disabled=false;}
-});
-
-function updateNotificationStats(a){
-const read=a.filter(n=>n.read_at).length;
-$("totalNotifications").textContent=a.length;
-$("readNotifications").textContent=read;
-$("unreadNotifications").textContent=a.length-read;
-}
-
-async function loadNotifications(){
-try{
-$("noticeMessage").textContent="جارٍ تحميل التبليغات...";
-const r=await apiRequest("/notifications");
-const a=Array.isArray(r)?r:(r.notifications||r.results||[]);
-currentNotifications=a;
-$("notificationsList").replaceChildren();
-updateNotificationStats(a);
-updateReport();
-if(!a.length)$("notificationsList").textContent="لا توجد تبليغات مسجلة حالياً.";
-a.forEach(n=>{
-const item=document.createElement("div");
-item.className="notice";
-const h=document.createElement("strong");
-h.textContent="الطالب: "+(n.student_name||"غير معروف");
-const p=document.createElement("p");
-p.textContent=n.message||"";
-const d=document.createElement("small");
-d.textContent="تاريخ الإرسال: "+(n.created_at||"غير محدد");
-const st=document.createElement("p");
-st.textContent=n.read_at?"الحالة: تمت القراءة":"الحالة: لم تتم القراءة بعد";
-const del=document.createElement("button");
-del.className="deleteButton";
-del.type="button";
-del.textContent="حذف التبليغ";
-del.onclick=async()=>{
-if(!confirm("هل أنت متأكد من حذف هذا التبليغ؟"))return;
-del.disabled=true;
-try{
-const result=await apiRequest("/notifications/"+encodeURIComponent(n.id),"DELETE");
-await loadNotifications();
-alert(result.message||"تم حذف التبليغ بنجاح.");
-}catch(e){del.disabled=false;alert("تعذر حذف التبليغ: "+e.message);}
-};
-item.append(h,p,d,st,del);
-$("notificationsList").append(item);
-});
-$("noticeMessage").textContent="تم تحميل سجل التبليغات.";
-}catch(e){$("noticeMessage").textContent="تعذر تحميل التبليغات: "+e.message;}
-}
-$("refreshNotifications").onclick=loadNotifications;
-
-// تحميل الإعلانات
-async function loadAnnouncements(){
-try{
-$("announcementMessage").textContent="جارٍ تحميل الإعلانات...";
-const result=await apiRequest("/announcements");
-const announcements=result.announcements||[];
-currentAnnouncements=announcements;
-const list=$("announcementsList");
-list.replaceChildren();
-updateReport();
-if(!announcements.length)list.textContent="لا توجد إعلانات منشورة حالياً.";
-announcements.forEach(a=>{
-const item=document.createElement("div");
-item.className="notice";
-const title=document.createElement("strong");
-title.textContent=a.title||"";
-const content=document.createElement("p");
-content.textContent=a.content||"";
-const date=document.createElement("small");
-date.textContent="تاريخ النشر: "+(a.created_at||"");
-const del=document.createElement("button");
-del.className="deleteButton";
-del.type="button";
-del.textContent="حذف الإعلان";
-del.onclick=async()=>{
-if(!confirm("هل تريد حذف هذا الإعلان؟"))return;
-del.disabled=true;
-try{
-const r=await apiRequest("/announcements/"+encodeURIComponent(a.id),"DELETE");
-await loadAnnouncements();
-alert(r.message||"تم حذف الإعلان.");
-}catch(e){del.disabled=false;alert("تعذر حذف الإعلان: "+e.message);}
-};
-item.append(title,content,date,del);
-list.append(item);
-});
-$("announcementMessage").textContent="تم تحميل الإعلانات.";
-}catch(e){$("announcementMessage").textContent="تعذر تحميل الإعلانات: "+e.message;}
-}
-
-// نشر إعلان
-$("announcementForm").addEventListener("submit",async e=>{
-e.preventDefault();
-const title=$("announcementTitle").value.trim();
-const content=$("announcementContent").value.trim();
-if(!title||!content)return alert("يرجى إدخال عنوان الإعلان ومحتواه.");
-$("publishAnnouncement").disabled=true;
-$("announcementMessage").textContent="جارٍ نشر الإعلان...";
-try{
-const result=await apiRequest("/announcements","POST",{title,content});
-$("announcementForm").reset();
-await loadAnnouncements();
-$("announcementMessage").textContent=result.message||"تم نشر الإعلان بنجاح.";
-}catch(e){$("announcementMessage").textContent="تعذر نشر الإعلان: "+e.message;}
-finally{$("publishAnnouncement").disabled=false;}
-});
-$("refreshAnnouncements").onclick=loadAnnouncements;
-
-// تسجيل الخروج
-$("logoutButton").onclick=async()=>{
-await signOut(auth);
-$("loginForm").reset();
-$("loginForm").classList.remove("hidden");
-$("dashboard").classList.add("hidden");
-["adminNav","studentsPanel","reportsPanel","notificationsPanel","announcementsPanel","parentCodeRequestsPanel","examSeatsPanel"].forEach(id=>$(id).classList.add("hidden"));
-$("studentsList").replaceChildren();
-$("notificationsList").replaceChildren();
-$("announcementsList").replaceChildren();
-$("codeRequestsList").replaceChildren();
-$("examSeatsList").replaceChildren();
-$("codeRequestsMessage").textContent="طلبات أولياء الأمور";
-$("announcementForm").reset();
-currentStudents=[];
-currentNotifications=[];
-currentAnnouncements=[];
-currentRequests=[];
-currentExamSeats=[];
-editingId=null;
-examSeatEditingStudentId=null;
-["totalNotifications","readNotifications","unreadNotifications","reportStudents","reportDepartments","reportStages","reportSections","reportNotifications","reportRead","reportUnread","reportAnnouncements","reportRequests","reportPending","reportApproved","reportRejected"].forEach(id=>$(id).textContent="0");
-$("reportUpdated").textContent="تُحدّث الإحصائيات عند تحميل البيانات.";
-};
-  // تقرير إحصائيات القاعات الامتحانية
-(function(){
-
-const heading=$("examSeatsPanel").querySelector("h2");
-
-heading.insertAdjacentHTML("afterend",`
-<div class="stats" id="examSeatStats">
-  <div class="stat">
-    <span>الطلبة الموزعون</span>
-    <strong id="examAssignedCount">0</strong>
-  </div>
-  <div class="stat">
-    <span>القاعات المستخدمة</span>
-    <strong id="examHallCount">0</strong>
-  </div>
-  <div class="stat">
-    <span>المقاعد المشغولة</span>
-    <strong id="examOccupiedCount">0</strong>
-  </div>
-  <div class="stat">
-    <span>الطلبة غير الموزعين</span>
-    <strong id="examUnassignedCount">0</strong>
-  </div>
-</div>
-`);
-
-function updateExamSeatStats(){
-
-const assignedIds=new Set(
-currentExamSeats.map(a=>String(a.student_id))
-);
-
-const halls=new Set(
-currentExamSeats
-.map(a=>String(a.hall_number||"").trim())
-.filter(Boolean)
-);
-
-$("examAssignedCount").textContent=assignedIds.size;
-$("examHallCount").textContent=halls.size;
-$("examOccupiedCount").textContent=currentExamSeats.length;
-
-$("examUnassignedCount").textContent=
-currentStudents.filter(s=>!assignedIds.has(String(s.id))).length;
-
-}
-
-const originalLoadExamSeats=loadExamSeats;
-
-loadExamSeats=async function(){
-await originalLoadExamSeats();
-updateExamSeatStats();
-};
-
-$("refreshExamSeats").onclick=loadExamSeats;
-
-updateExamSeatStats();
-
-})();
-  // التقارير التفصيلية للقاعات الامتحانية
-(function(){
-
-const stats=document.getElementById("examSeatStats");
-if(!stats)return;
-
-stats.insertAdjacentHTML("afterend",`
-<div class="box" id="examHallReports">
-<h3>📋 التقارير التفصيلية للقاعات</h3>
-<p>عرض الطلبة الموزعين في كل قاعة وطباعة تقرير مستقل.</p>
-<div id="examHallReportsList"></div>
-</div>
-`);
-
-function safe(value){
-return String(value??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;",
-"<":"&lt;",
-">":"&gt;",
-'"':"&quot;",
-"'":"&#39;"
-}[c]));
-}
-
-function sortSeats(records){
-return [...records].sort((a,b)=>
-String(a.seat_number||"").localeCompare(
-String(b.seat_number||""),"ar",{numeric:true}
-)
-);
-}
-
-
-function printHall(hall,records){
-
-const win=window.open("","_blank");
-
-if(!win){
-alert("يرجى السماح بفتح النوافذ المنبثقة للطباعة.");
-return;
-}
-
-const sorted=sortSeats(records);
-
-const rows=sorted.map((s,i)=>`
-<tr>
-<td>${i+1}</td>
-<td>${safe(s.student_name)}</td>
-<td>${safe(s.student_number)}</td>
-<td>${safe(s.seat_number)}</td>
-<td>${safe(s.department)}</td>
-<td>${safe(s.stage)}</td>
-<td>${safe(s.section)}</td>
-</tr>
-`).join("");
-
-const now=new Date();
-const printDate=now.toLocaleDateString("ar-IQ");
-const printTime=now.toLocaleTimeString("ar-IQ");
-
-win.document.open();
-win.document.write(`
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>تقرير القاعة ${safe(hall)}</title>
-
-<style>
-@page{
-size:A4 portrait;
-margin:15mm 12mm 20mm 12mm;
-
-@bottom-center{
-content:"صفحة " counter(page) " من " counter(pages);
-font-family:Arial,sans-serif;
-font-size:10px;
-}
-}
-
-body{
-font-family:Arial,sans-serif;
-color:#111;
-margin:0;
-}
-
-header{
-text-align:center;
-border-bottom:3px double #176b45;
-padding-bottom:12px;
-}
-
-h2{margin:8px 0}
-h3{margin:12px 0}
-
-.school{
-font-size:14px;
-font-weight:bold;
-margin-bottom:8px;
-}
-
-.info{
-display:flex;
-justify-content:space-between;
-flex-wrap:wrap;
-gap:10px;
-margin:18px 0;
-padding:12px;
-background:#eef5f0;
-border:1px solid #176b45;
-}
-
-table{
-width:100%;
-border-collapse:collapse;
-font-size:12px;
-}
-
-thead{
-display:table-header-group;
-}
-
-tr{
-break-inside:avoid;
-page-break-inside:avoid;
-}
-
-th,td{
-border:1px solid #555;
-padding:8px 4px;
-text-align:center;
-}
-
-th{
-background:#e8eee9;
-}
-
-.total{
-margin-top:15px;
-font-weight:bold;
-border-top:1px solid #777;
-padding-top:10px;
-}
-
-.date{
-margin-top:15px;
-font-size:12px;
-}
-
-button{
-padding:10px 25px;
-margin:15px;
-background:#176b45;
-color:white;
-border:0;
-border-radius:6px;
-font-size:16px;
-}
-
-@media print{
-button{display:none}
-}
-</style>
-</head>
-
-<body>
-
-<header>
-<div class="school">المديرية العامة للتعليم المهني</div>
-<h2>إعدادية الحرية المهنية</h2>
-<h3>كشف توزيع الطلبة في القاعات الامتحانية</h3>
-</header>
-
-<div class="info">
-<strong>رقم القاعة: ${safe(hall)}</strong>
-<strong>عدد الطلبة: ${sorted.length}</strong>
-<strong>العام الدراسي: 2026 - 2027</strong>
-</div>
-
-<table>
-<thead>
-<tr>
-<th>ت</th>
-<th>اسم الطالب</th>
-<th>الرقم المدرسي</th>
-<th>المقعد</th>
-<th>القسم</th>
-<th>المرحلة</th>
-<th>الشعبة</th>
-</tr>
-</thead>
-
-<tbody>
-${rows}
-</tbody>
-</table>
-
-<p class="total">
-إجمالي الطلبة في القاعة: ${sorted.length}
-</p>
-
-<p class="date">
-تاريخ إعداد التقرير: ${printDate}
-<br>
-وقت إعداد التقرير: ${printTime}
-</p>
-
-<button onclick="window.print()">🖨️ طباعة التقرير</button>
-
-</body>
-</html>
-`);
-
-win.document.close();
-}
-
 
 function renderHallReports(){
 
@@ -1418,29 +1368,28 @@ const table=document.createElement("div");
 table.style.overflowX="auto";
 
 table.innerHTML=`
-<table style="width:100%;border-collapse:collapse">
-<thead>
-<tr>
-<th>ت</th>
-<th>اسم الطالب</th>
-<th>الرقم المدرسي</th>
-<th>المقعد</th>
-</tr>
-</thead>
-<tbody>
-${records.map((s,i)=>`
-<tr>
-<td>${i+1}</td>
-<td>${safe(s.student_name)}</td>
-<td>${safe(s.student_number)}</td>
-<td>${safe(s.seat_number)}</td>
-</tr>
-`).join("")}
-</tbody>
-</table>
-`;
 
-const button=document.createElement("button");
+<table style="width:100%;border-collapse:collapse">  
+<thead>  
+<tr>  
+<th>ت</th>  
+<th>اسم الطالب</th>  
+<th>الرقم المدرسي</th>  
+<th>المقعد</th>  
+</tr>  
+</thead>  
+<tbody>  
+${records.map((s,i)=>`  
+<tr>  
+<td>${i+1}</td>  
+<td>${safe(s.student_name)}</td>  
+<td>${safe(s.student_number)}</td>  
+<td>${safe(s.seat_number)}</td>  
+</tr>  
+`).join("")}  
+</tbody>  
+</table>  
+`;  const button=document.createElement("button");
 button.textContent="🖨️ طباعة تقرير القاعة A4";
 button.onclick=()=>printHall(hall,records);
 
@@ -1461,7 +1410,7 @@ renderHallReports();
 renderHallReports();
 
 })();
-  // زر طباعة جميع القاعات دفعة واحدة
+// زر طباعة جميع القاعات دفعة واحدة
 (function(){
 
 const reports=document.getElementById("examHallReports");
@@ -1474,7 +1423,7 @@ button.textContent="🖨️ طباعة جميع القاعات A4";
 button.style.background="#245b91";
 
 reports.insertBefore(button,list);
-  // زر تصدير توزيع القاعات إلى Excel
+// زر تصدير توزيع القاعات إلى Excel
 const excelButton=document.createElement("button");
 excelButton.type="button";
 excelButton.textContent="📊 تصدير توزيع القاعات إلى Excel";
@@ -1568,7 +1517,7 @@ return;
 }
 
 const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+"&":"&","<":"<",">":">",'"':""","'":"'"
 }[c]));
 
 let pages=halls.map((hall,index)=>{
@@ -1580,81 +1529,78 @@ String(b.seat_number||""),"ar",{numeric:true}
 );
 
 return `
-<section class="hall">
-<header>
-<h2>إعدادية الحرية المهنية</h2>
-<h3>كشف توزيع الطلبة في القاعات الامتحانية</h3>
-</header>
-<div class="info">
-<strong>رقم القاعة: ${safe(hall)}</strong>
-<strong>عدد الطلبة: ${records.length}</strong>
-</div>
-<table>
-<thead>
-<tr>
-<th>ت</th>
-<th>اسم الطالب</th>
-<th>الرقم المدرسي</th>
-<th>المقعد</th>
-<th>القسم</th>
-<th>المرحلة</th>
-<th>الشعبة</th>
-</tr>
-</thead>
-<tbody>
-${records.map((s,i)=>`
-<tr>
-<td>${i+1}</td>
-<td>${safe(s.student_name)}</td>
-<td>${safe(s.student_number)}</td>
-<td>${safe(s.seat_number)}</td>
-<td>${safe(s.department)}</td>
-<td>${safe(s.stage)}</td>
-<td>${safe(s.section)}</td>
-</tr>
-`).join("")}
-</tbody>
-</table>
-<p><strong>إجمالي الطلبة في القاعة: ${records.length}</strong></p>
-<p>تاريخ إعداد التقرير: ${new Date().toLocaleDateString("ar-IQ")}</p>
-</section>
-`;
-}).join("");
 
-win.document.open();
+<section class="hall">  
+<header>  
+<h2>إعدادية الحرية المهنية</h2>  
+<h3>كشف توزيع الطلبة في القاعات الامتحانية</h3>  
+</header>  
+<div class="info">  
+<strong>رقم القاعة: ${safe(hall)}</strong>  
+<strong>عدد الطلبة: ${records.length}</strong>  
+</div>  
+<table>  
+<thead>  
+<tr>  
+<th>ت</th>  
+<th>اسم الطالب</th>  
+<th>الرقم المدرسي</th>  
+<th>المقعد</th>  
+<th>القسم</th>  
+<th>المرحلة</th>  
+<th>الشعبة</th>  
+</tr>  
+</thead>  
+<tbody>  
+${records.map((s,i)=>`  
+<tr>  
+<td>${i+1}</td>  
+<td>${safe(s.student_name)}</td>  
+<td>${safe(s.student_number)}</td>  
+<td>${safe(s.seat_number)}</td>  
+<td>${safe(s.department)}</td>  
+<td>${safe(s.stage)}</td>  
+<td>${safe(s.section)}</td>  
+</tr>  
+`).join("")}  
+</tbody>  
+</table>  
+<p><strong>إجمالي الطلبة في القاعة: ${records.length}</strong></p>  
+<p>تاريخ إعداد التقرير: ${new Date().toLocaleDateString("ar-IQ")}</p>  
+</section>  
+`;  
+}).join("");  win.document.open();
 win.document.write(`
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>تقارير جميع القاعات</title>
-<style>
-@page{size:A4 portrait;margin:12mm}
-body{font-family:Arial,sans-serif;color:#111}
-header{text-align:center;border-bottom:2px solid #176b45}
-.info{display:flex;justify-content:space-between;margin:18px 0}
-table{width:100%;border-collapse:collapse;font-size:11px}
-th,td{border:1px solid #555;padding:6px 3px;text-align:center}
-th{background:#e8eee9}
-.hall{page-break-after:always;break-after:page}
-.hall:last-of-type{page-break-after:auto;break-after:auto}
-button{padding:12px 25px;margin:15px;background:#176b45;color:white;border:0;font-size:17px}
-@media print{button{display:none}}
-</style>
-</head>
-<body>
-<button onclick="window.print()">طباعة جميع القاعات</button>
-${pages}
-</body>
-</html>
-`);
-win.document.close();
 
-};
+<!DOCTYPE html>  <html lang="ar" dir="rtl">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width,initial-scale=1">  
+<title>تقارير جميع القاعات</title>  
+<style>  
+@page{size:A4 portrait;margin:12mm}  
+body{font-family:Arial,sans-serif;color:#111}  
+header{text-align:center;border-bottom:2px solid #176b45}  
+.info{display:flex;justify-content:space-between;margin:18px 0}  
+table{width:100%;border-collapse:collapse;font-size:11px}  
+th,td{border:1px solid #555;padding:6px 3px;text-align:center}  
+th{background:#e8eee9}  
+.hall{page-break-after:always;break-after:page}  
+.hall:last-of-type{page-break-after:auto;break-after:auto}  
+button{padding:12px 25px;margin:15px;background:#176b45;color:white;border:0;font-size:17px}  
+@media print{button{display:none}}  
+</style>  
+</head>  
+<body>  
+<button onclick="window.print()">طباعة جميع القاعات</button>  
+${pages}  
+</body>  
+</html>  
+`);  
+win.document.close();  };
 
 })();
- // تصدير توزيع جميع القاعات إلى Excel
+// تصدير توزيع جميع القاعات إلى Excel
 (function(){
 
 const reports=document.getElementById("examHallReports");
@@ -1708,873 +1654,796 @@ wb,
 
 };
 
-})(); 
-  
+})();
+
 // ===== تنظيم الطلبة حسب الأقسام والمرحلة والشعبة والاسم =====
 (function () {
-  const panel = $("studentsPanel");
-  const searchHeading = panel.querySelector("h3");
-  const filters = $("filterDepartment");
+const panel = $("studentsPanel");
+const searchHeading = panel.querySelector("h3");
+const filters = $("filterDepartment");
 
-  // إنشاء منطقة تبويبات الأقسام
-  const tabs = document.createElement("div");
-  tabs.id = "departmentTabs";
-  tabs.style.cssText =
-    "display:flex;flex-wrap:wrap;gap:7px;margin:12px 0;justify-content:center";
+// إنشاء منطقة تبويبات الأقسام
+const tabs = document.createElement("div");
+tabs.id = "departmentTabs";
+tabs.style.cssText =
+"display:flex;flex-wrap:wrap;gap:7px;margin:12px 0;justify-content:center";
 
-  searchHeading.insertAdjacentElement("beforebegin", tabs);
+searchHeading.insertAdjacentElement("beforebegin", tabs);
 
-  // إضافة اختيار اتجاه الفرز
-  const sortBox = document.createElement("div");
-  sortBox.style.cssText = "margin:10px 0;text-align:right";
-  sortBox.innerHTML = `
-    <label for="studentSort"><b>ترتيب أسماء الطلبة:</b></label>
-    <select id="studentSort">
-      <option value="asc">أبجدياً من أ إلى ي</option>
-      <option value="desc">أبجدياً من ي إلى أ</option>
-    </select>
-  `;
-  $("searchStudent").insertAdjacentElement("afterend", sortBox);
+// إضافة اختيار اتجاه الفرز
+const sortBox = document.createElement("div");
+sortBox.style.cssText = "margin:10px 0;text-align:right";
+sortBox.innerHTML =   <label for="studentSort"><b>ترتيب أسماء الطلبة:</b></label>   <select id="studentSort">   <option value="asc">أبجدياً من أ إلى ي</option>   <option value="desc">أبجدياً من ي إلى أ</option>   </select>  ;
+$("searchStudent").insertAdjacentElement("afterend", sortBox);
 
-  let activeDepartment = "";
+let activeDepartment = "";
 
-  function departmentCount(department) {
-    if (!department) return currentStudents.length;
-    return currentStudents.filter(s =>
-      String(s.department || "").trim() === department
-    ).length;
-  }
+function departmentCount(department) {
+if (!department) return currentStudents.length;
+return currentStudents.filter(s =>
+String(s.department || "").trim() === department
+).length;
+}
 
-  function drawDepartmentTabs() {
-    tabs.replaceChildren();
+function drawDepartmentTabs() {
+tabs.replaceChildren();
 
-    const departments = uniqueValues("department");
-    const choices = [
-      { name: "", label: "جميع الأقسام" },
-      ...departments.map(name => ({ name, label: name }))
-    ];
+const departments = uniqueValues("department");  
+const choices = [  
+  { name: "", label: "جميع الأقسام" },  
+  ...departments.map(name => ({ name, label: name }))  
+];  
 
-    choices.forEach(choice => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.style.cssText =
-        "width:auto;margin:0;padding:10px 13px;border-radius:8px;font-size:14px";
-      button.textContent =
-        choice.label + " (" + departmentCount(choice.name) + ")";
+choices.forEach(choice => {  
+  const button = document.createElement("button");  
+  button.type = "button";  
+  button.style.cssText =  
+    "width:auto;margin:0;padding:10px 13px;border-radius:8px;font-size:14px";  
+  button.textContent =  
+    choice.label + " (" + departmentCount(choice.name) + ")";  
 
-      const selected = activeDepartment === choice.name;
-      button.style.background = selected ? "#245b91" : "#176b45";
+  const selected = activeDepartment === choice.name;  
+  button.style.background = selected ? "#245b91" : "#176b45";  
 
-      button.onclick = () => {
-        activeDepartment = choice.name;
-        filters.value = choice.name;
-        $("filterStage").value = "";
-        $("filterSection").value = "";
-        updateDependentFilters();
-        drawDepartmentTabs();
-        renderStudents();
-      };
+  button.onclick = () => {  
+    activeDepartment = choice.name;  
+    filters.value = choice.name;  
+    $("filterStage").value = "";  
+    $("filterSection").value = "";  
+    updateDependentFilters();  
+    drawDepartmentTabs();  
+    renderStudents();  
+  };  
 
-      tabs.appendChild(button);
-    });
-  }
+  tabs.appendChild(button);  
+});
 
-  function updateDependentFilters() {
-    const department = filters.value;
-    const oldStage = $("filterStage").value;
-    const oldSection = $("filterSection").value;
+}
 
-    const departmentStudents = currentStudents.filter(s =>
-      !department || String(s.department || "").trim() === department
-    );
+function updateDependentFilters() {
+const department = filters.value;
+const oldStage = $("filterStage").value;
+const oldSection = $("filterSection").value;
 
-    const stages = [...new Set(
-      departmentStudents.map(s => String(s.stage || "").trim()).filter(Boolean)
-    )].sort((a, b) => a.localeCompare(b, "ar"));
+const departmentStudents = currentStudents.filter(s =>  
+  !department || String(s.department || "").trim() === department  
+);  
 
-    $("filterStage").replaceChildren(
-      new Option("كل المراحل", "")
-    );
+const stages = [...new Set(  
+  departmentStudents.map(s => String(s.stage || "").trim()).filter(Boolean)  
+)].sort((a, b) => a.localeCompare(b, "ar"));  
 
-    stages.forEach(stage => {
-      $("filterStage").add(new Option(stage, stage));
-    });
+$("filterStage").replaceChildren(  
+  new Option("كل المراحل", "")  
+);  
 
-    if (stages.includes(oldStage)) {
-      $("filterStage").value = oldStage;
-    }
+stages.forEach(stage => {  
+  $("filterStage").add(new Option(stage, stage));  
+});  
 
-    const selectedStage = $("filterStage").value;
+if (stages.includes(oldStage)) {  
+  $("filterStage").value = oldStage;  
+}  
 
-    const stageStudents = departmentStudents.filter(s =>
-      !selectedStage || String(s.stage || "").trim() === selectedStage
-    );
+const selectedStage = $("filterStage").value;  
 
-    const sections = [...new Set(
-      stageStudents.map(s => String(s.section || "").trim()).filter(Boolean)
-    )].sort((a, b) => a.localeCompare(b, "ar"));
+const stageStudents = departmentStudents.filter(s =>  
+  !selectedStage || String(s.stage || "").trim() === selectedStage  
+);  
 
-    $("filterSection").replaceChildren(
-      new Option("كل الشعب", "")
-    );
+const sections = [...new Set(  
+  stageStudents.map(s => String(s.section || "").trim()).filter(Boolean)  
+)].sort((a, b) => a.localeCompare(b, "ar"));  
 
-    sections.forEach(section => {
-      $("filterSection").add(new Option(section, section));
-    });
+$("filterSection").replaceChildren(  
+  new Option("كل الشعب", "")  
+);  
 
-    if (sections.includes(oldSection)) {
-      $("filterSection").value = oldSection;
-    }
-  }
+sections.forEach(section => {  
+  $("filterSection").add(new Option(section, section));  
+});  
 
-  // الفرز الأبجدي مع الإبقاء على شروط البحث والتصفية الأصلية
-  const originalGetFilteredStudents = getFilteredStudents;
+if (sections.includes(oldSection)) {  
+  $("filterSection").value = oldSection;  
+}
 
-  getFilteredStudents = function () {
-    const result = originalGetFilteredStudents();
+}
 
-    const direction = $("studentSort").value;
-    const collator = new Intl.Collator("ar", {
-      numeric: true,
-      sensitivity: "base"
-    });
+// الفرز الأبجدي مع الإبقاء على شروط البحث والتصفية الأصلية
+const originalGetFilteredStudents = getFilteredStudents;
 
-    return result.sort((a, b) => {
-      const comparison = collator.compare(
-        fullStudentName(a),
-        fullStudentName(b)
-      );
-      return direction === "desc" ? -comparison : comparison;
-    });
-  };
+getFilteredStudents = function () {
+const result = originalGetFilteredStudents();
 
-  filters.addEventListener("change", () => {
-    activeDepartment = filters.value;
-    $("filterStage").value = "";
-    $("filterSection").value = "";
-    updateDependentFilters();
-    drawDepartmentTabs();
-    renderStudents();
-  });
+const direction = $("studentSort").value;  
+const collator = new Intl.Collator("ar", {  
+  numeric: true,  
+  sensitivity: "base"  
+});  
 
-  $("filterStage").addEventListener("change", () => {
-    updateDependentFilters();
-    renderStudents();
-  });
+return result.sort((a, b) => {  
+  const comparison = collator.compare(  
+    fullStudentName(a),  
+    fullStudentName(b)  
+  );  
+  return direction === "desc" ? -comparison : comparison;  
+});
 
-  $("studentSort").addEventListener("change", renderStudents);
+};
 
-  const originalLoadStudents = loadStudents;
+filters.addEventListener("change", () => {
+activeDepartment = filters.value;
+$("filterStage").value = "";
+$("filterSection").value = "";
+updateDependentFilters();
+drawDepartmentTabs();
+renderStudents();
+});
 
-  loadStudents = async function () {
-    await originalLoadStudents();
+$("filterStage").addEventListener("change", () => {
+updateDependentFilters();
+renderStudents();
+});
 
-    activeDepartment = filters.value;
-    updateDependentFilters();
-    drawDepartmentTabs();
-    renderStudents();
-  };
+$("studentSort").addEventListener("change", renderStudents);
 
-  drawDepartmentTabs();
+const originalLoadStudents = loadStudents;
+
+loadStudents = async function () {
+await originalLoadStudents();
+
+activeDepartment = filters.value;  
+updateDependentFilters();  
+drawDepartmentTabs();  
+renderStudents();
+
+};
+
+drawDepartmentTabs();
 })();
 
 // ===== طباعة قائمة الطلاب حسب الفلاتر الحالية =====
 (function () {
-  const sortElement = document.getElementById("studentSort");
-  const searchElement = document.getElementById("searchStudent");
+const sortElement = document.getElementById("studentSort");
+const searchElement = document.getElementById("searchStudent");
 
-  const anchor = sortElement || searchElement;
-  if (!anchor || document.getElementById("printFilteredStudents")) return;
+const anchor = sortElement || searchElement;
+if (!anchor || document.getElementById("printFilteredStudents")) return;
 
-  const printButton = document.createElement("button");
-  printButton.id = "printFilteredStudents";
-  printButton.type = "button";
-  printButton.textContent = "🖨️ طباعة قائمة الطلاب";
-  printButton.style.cssText =
-    "background:#198754;color:white;border:0;padding:12px 18px;border-radius:8px;margin:10px;cursor:pointer;font-size:16px;";
+const printButton = document.createElement("button");
+printButton.id = "printFilteredStudents";
+printButton.type = "button";
+printButton.textContent = "🖨️ طباعة قائمة الطلاب";
+printButton.style.cssText =
+"background:#198754;color:white;border:0;padding:12px 18px;border-radius:8px;margin:10px;cursor:pointer;font-size:16px;";
 
-  anchor.insertAdjacentElement("afterend", printButton);
+anchor.insertAdjacentElement("afterend", printButton);
 
-  printButton.addEventListener("click", function () {
-    const list = getFilteredStudents();
+printButton.addEventListener("click", function () {
+const list = getFilteredStudents();
 
-    if (!list || list.length === 0) {
-      alert("لا توجد أسماء طلاب للطباعة.");
-      return;
-    }
+if (!list || list.length === 0) {  
+  alert("لا توجد أسماء طلاب للطباعة.");  
+  return;  
+}  
 
-    const escapeHTML = value =>
-      String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      })[char]);
+const escapeHTML = value =>  
+  String(value ?? "").replace(/[&<>"']/g, char => ({  
+    "&": "&amp;",  
+    "<": "&lt;",  
+    ">": "&gt;",  
+    '"': "&quot;",  
+    "'": "&#39;"  
+  })[char]);  
 
-    const rows = list.map((student, index) => `
-      <tr>
-        <td>${index + 1}</td>
-        <td>${escapeHTML(fullStudentName(student))}</td>
-        <td>${escapeHTML(student.student_number)}</td>
-        <td>${escapeHTML(student.department)}</td>
-        <td>${escapeHTML(student.stage)}</td>
-        <td>${escapeHTML(student.section)}</td>
-        <td>${escapeHTML(student.phone)}</td>
-      </tr>
-    `).join("");
+const rows = list.map((student, index) => `  
+  <tr>  
+    <td>${index + 1}</td>  
+    <td>${escapeHTML(fullStudentName(student))}</td>  
+    <td>${escapeHTML(student.student_number)}</td>  
+    <td>${escapeHTML(student.department)}</td>  
+    <td>${escapeHTML(student.stage)}</td>  
+    <td>${escapeHTML(student.section)}</td>  
+    <td>${escapeHTML(student.phone)}</td>  
+  </tr>  
+`).join("");  
 
-    const printWindow = window.open("", "_blank");
+const printWindow = window.open("", "_blank");  
 
-    if (!printWindow) {
-      alert("يرجى السماح بالنوافذ المنبثقة حتى تتم الطباعة.");
-      return;
-    }
+if (!printWindow) {  
+  alert("يرجى السماح بالنوافذ المنبثقة حتى تتم الطباعة.");  
+  return;  
+}  
 
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html lang="ar" dir="rtl">
-      <head>
-        <meta charset="UTF-8">
-        <title>قائمة طلاب إعدادية الحرية المهنية</title>
-        <style>
-          body {
-            font-family: Arial, sans-serif;
-            direction: rtl;
-            padding: 20px;
-            color: #17202a;
-          }
-          h2, p { text-align: center; }
-          table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-          }
-          th, td {
-            border: 1px solid #333;
-            padding: 8px;
-            text-align: center;
-            font-size: 13px;
-          }
-          th { background: #e9ecef; }
-          @page { size: A4 landscape; margin: 12mm; }
-        </style>
-      </head>
-      <body>
-        <h2>إعدادية الحرية المهنية</h2>
-        <h2>قائمة الطلاب</h2>
-        <p>عدد الطلاب: ${list.length}</p>
-        <p>تاريخ الطباعة: ${new Date().toLocaleDateString("ar-IQ")}</p>
-        <table>
-          <thead>
-            <tr>
-              <th>ت</th>
-              <th>اسم الطالب</th>
-              <th>الرقم المدرسي</th>
-              <th>القسم</th>
-              <th>المرحلة</th>
-              <th>الشعبة</th>
-              <th>الهاتف</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
-        <script>
-          window.onload = function () {
-            window.print();
-          };
-        <\/script>
-      </body>
-      </html>
-    `);
+printWindow.document.write(`  
+  <!DOCTYPE html>  
+  <html lang="ar" dir="rtl">  
+  <head>  
+    <meta charset="UTF-8">  
+    <title>قائمة طلاب إعدادية الحرية المهنية</title>  
+    <style>  
+      body {  
+        font-family: Arial, sans-serif;  
+        direction: rtl;  
+        padding: 20px;  
+        color: #17202a;  
+      }  
+      h2, p { text-align: center; }  
+      table {  
+        width: 100%;  
+        border-collapse: collapse;  
+        margin-top: 20px;  
+      }  
+      th, td {  
+        border: 1px solid #333;  
+        padding: 8px;  
+        text-align: center;  
+        font-size: 13px;  
+      }  
+      th { background: #e9ecef; }  
+      @page { size: A4 landscape; margin: 12mm; }  
+    </style>  
+  </head>  
+  <body>  
+    <h2>إعدادية الحرية المهنية</h2>  
+    <h2>قائمة الطلاب</h2>  
+    <p>عدد الطلاب: ${list.length}</p>  
+    <p>تاريخ الطباعة: ${new Date().toLocaleDateString("ar-IQ")}</p>  
+    <table>  
+      <thead>  
+        <tr>  
+          <th>ت</th>  
+          <th>اسم الطالب</th>  
+          <th>الرقم المدرسي</th>  
+          <th>القسم</th>  
+          <th>المرحلة</th>  
+          <th>الشعبة</th>  
+          <th>الهاتف</th>  
+        </tr>  
+      </thead>  
+      <tbody>${rows}</tbody>  
+    </table>  
+    <script>  
+      window.onload = function () {  
+        window.print();  
+      };  
+    <\/script>  
+  </body>  
+  </html>  
+`);  
 
-    printWindow.document.close();
-  });
+printWindow.document.close();
+
+});
 })();
-
 
 // ===== عداد الطلاب حسب الفلاتر الحالية =====
 (function () {
-  if (document.getElementById("filteredStudentsCount")) return;
+if (document.getElementById("filteredStudentsCount")) return;
 
-  const searchBox = document.getElementById("searchStudent");
-  if (!searchBox) return;
+const searchBox = document.getElementById("searchStudent");
+if (!searchBox) return;
 
-  const counter = document.createElement("div");
-  counter.id = "filteredStudentsCount";
-  counter.style.cssText = `
-    background:#e8f4ff;
-    color:#14518a;
-    border:1px solid #b8d9f5;
-    border-radius:10px;
-    padding:13px;
-    margin:12px 0;
-    font-size:18px;
-    font-weight:bold;
-    text-align:center;
-  `;
+const counter = document.createElement("div");
+counter.id = "filteredStudentsCount";
+counter.style.cssText =   background:#e8f4ff;   color:#14518a;   border:1px solid #b8d9f5;   border-radius:10px;   padding:13px;   margin:12px 0;   font-size:18px;   font-weight:bold;   text-align:center;  ;
 
-  searchBox.insertAdjacentElement("afterend", counter);
+searchBox.insertAdjacentElement("afterend", counter);
 
-  function refreshStudentsCounter() {
-    if (typeof getFilteredStudents !== "function") return;
+function refreshStudentsCounter() {
+if (typeof getFilteredStudents !== "function") return;
 
-    const students = getFilteredStudents() || [];
-    counter.textContent = "عدد الطلاب حسب التصفية الحالية: " + students.length;
-  }
+const students = getFilteredStudents() || [];  
+counter.textContent = "عدد الطلاب حسب التصفية الحالية: " + students.length;
 
-  const oldRenderStudents = renderStudents;
+}
 
-  renderStudents = function () {
-    oldRenderStudents.apply(this, arguments);
-    refreshStudentsCounter();
-  };
+const oldRenderStudents = renderStudents;
+
+renderStudents = function () {
+oldRenderStudents.apply(this, arguments);
+refreshStudentsCounter();
+};
 const sectionFilter = document.getElementById("filterSection");
 if (sectionFilter) {
-  sectionFilter.addEventListener("change", refreshStudentsCounter);
+sectionFilter.addEventListener("change", refreshStudentsCounter);
 }
-  
-  refreshStudentsCounter();
+
+refreshStudentsCounter();
 })();
 
-  
 // ===== كشف الطلاب ذوي البيانات الناقصة =====
 (function () {
-  if (document.getElementById("incompleteStudentsButton")) return;
+if (document.getElementById("incompleteStudentsButton")) return;
 
-  const button = document.createElement("button");
-  button.id = "incompleteStudentsButton";
-  button.type = "button";
-  button.textContent = "⚠️ كشف الطلاب ذوي البيانات الناقصة";
-  button.style.background = "#b7791f";
-  button.style.margin = "12px 0";
+const button = document.createElement("button");
+button.id = "incompleteStudentsButton";
+button.type = "button";
+button.textContent = "⚠️ كشف الطلاب ذوي البيانات الناقصة";
+button.style.background = "#b7791f";
+button.style.margin = "12px 0";
 
-  const panel = document.createElement("div");
-  panel.id = "incompleteStudentsPanel";
-  panel.className = "hidden";
-  panel.style.cssText =
-    "background:#fff8e8;border:1px solid #e5c77b;border-radius:10px;padding:12px;margin:10px 0;text-align:right";
+const panel = document.createElement("div");
+panel.id = "incompleteStudentsPanel";
+panel.className = "hidden";
+panel.style.cssText =
+"background:#fff8e8;border:1px solid #e5c77b;border-radius:10px;padding:12px;margin:10px 0;text-align:right";
 
-  $("studentsList").insertAdjacentElement("beforebegin", button);
-  button.insertAdjacentElement("afterend", panel);
+$("studentsList").insertAdjacentElement("beforebegin", button);
+button.insertAdjacentElement("afterend", panel);
 
-  button.addEventListener("click", function () {
-    const missingStudents = currentStudents.map(student => {
-      const missing = [];
+button.addEventListener("click", function () {
+const missingStudents = currentStudents.map(student => {
+const missing = [];
 
-      if (!String(student.student_name || "").trim())
-        missing.push("الاسم");
+if (!String(student.student_name || "").trim())  
+    missing.push("الاسم");  
 
-      if (!String(student.phone || "").trim())
-        missing.push("رقم الهاتف");
+  if (!String(student.phone || "").trim())  
+    missing.push("رقم الهاتف");  
 
-      if (!String(student.department || "").trim())
-        missing.push("القسم");
+  if (!String(student.department || "").trim())  
+    missing.push("القسم");  
 
-      if (!String(student.stage || "").trim())
-        missing.push("المرحلة");
+  if (!String(student.stage || "").trim())  
+    missing.push("المرحلة");  
 
-      if (!String(student.section || "").trim())
-        missing.push("الشعبة");
+  if (!String(student.section || "").trim())  
+    missing.push("الشعبة");  
 
-      return { student, missing };
-    }).filter(item => item.missing.length > 0);
+  return { student, missing };  
+}).filter(item => item.missing.length > 0);  
 
-    panel.replaceChildren();
-    panel.classList.toggle("hidden");
+panel.replaceChildren();  
+panel.classList.toggle("hidden");  
 
-    if (panel.classList.contains("hidden")) return;
+if (panel.classList.contains("hidden")) return;  
 
-    const heading = document.createElement("h3");
-    heading.textContent =
-      "الطلاب ذوو البيانات الناقصة: " + missingStudents.length;
-    panel.appendChild(heading);
+const heading = document.createElement("h3");  
+heading.textContent =  
+  "الطلاب ذوو البيانات الناقصة: " + missingStudents.length;  
+panel.appendChild(heading);  
 
-    if (!missingStudents.length) {
-      panel.textContent = "ممتاز! جميع الطلاب لديهم البيانات المطلوبة.";
-      return;
-    }
+if (!missingStudents.length) {  
+  panel.textContent = "ممتاز! جميع الطلاب لديهم البيانات المطلوبة.";  
+  return;  
+}  
 
-    missingStudents.forEach(item => {
-      const card = document.createElement("div");
-      card.className = "student";
+missingStudents.forEach(item => {  
+  const card = document.createElement("div");  
+  card.className = "student";  
 
-      const name = document.createElement("strong");
-      name.textContent =
-        fullStudentName(item.student) || "اسم غير محدد";
+  const name = document.createElement("strong");  
+  name.textContent =  
+    fullStudentName(item.student) || "اسم غير محدد";  
 
-      const number = document.createElement("p");
-      number.textContent =
-        "الرقم المدرسي: " +
-        (item.student.student_number || "غير محدد");
+  const number = document.createElement("p");  
+  number.textContent =  
+    "الرقم المدرسي: " +  
+    (item.student.student_number || "غير محدد");  
 
-      const missing = document.createElement("p");
-      missing.textContent =
-        "البيانات الناقصة: " + item.missing.join("، ");
-      missing.style.color = "#b45309";
+  const missing = document.createElement("p");  
+  missing.textContent =  
+    "البيانات الناقصة: " + item.missing.join("، ");  
+  missing.style.color = "#b45309";  
 
-      card.append(name, number, missing);
-      panel.appendChild(card);
-    });
-  });
+  card.append(name, number, missing);  
+  panel.appendChild(card);  
+});
+
+});
 })();
 
-  
 // ===== كشف الطلاب المكررين والمتشابهين =====
 (function () {
-  if (document.getElementById("duplicateStudentsButton")) return;
+if (document.getElementById("duplicateStudentsButton")) return;
 
-  const listElement = $("studentsList");
-  if (!listElement) return;
+const listElement = $("studentsList");
+if (!listElement) return;
 
-  const button = document.createElement("button");
-  button.id = "duplicateStudentsButton";
-  button.type = "button";
-  button.textContent = "🔎 كشف الطلاب المكررين";
-  button.style.background = "#8e44ad";
+const button = document.createElement("button");
+button.id = "duplicateStudentsButton";
+button.type = "button";
+button.textContent = "🔎 كشف الطلاب المكررين";
+button.style.background = "#8e44ad";
 
-  const panel = document.createElement("div");
-  panel.id = "duplicateStudentsPanel";
-  panel.className = "hidden";
-  panel.style.cssText =
-    "background:#f7f0fa;border:1px solid #d7b5e5;border-radius:10px;padding:12px;margin:12px 0;text-align:right";
+const panel = document.createElement("div");
+panel.id = "duplicateStudentsPanel";
+panel.className = "hidden";
+panel.style.cssText =
+"background:#f7f0fa;border:1px solid #d7b5e5;border-radius:10px;padding:12px;margin:12px 0;text-align:right";
 
-  listElement.insertAdjacentElement("beforebegin", button);
-  button.insertAdjacentElement("afterend", panel);
+listElement.insertAdjacentElement("beforebegin", button);
+button.insertAdjacentElement("afterend", panel);
 
-  function cleanName(value) {
-    return normalizeStudentName(value)
-      .replace(/[\u064B-\u065F\u0670ـ]/g, "")
-      .replace(/[^\u0600-\u06FFa-zA-Z0-9]/g, "");
-  }
+function cleanName(value) {
+return normalizeStudentName(value)
+.replace(/[\u064B-\u065F\u0670ـ]/g, "")
+.replace(/[^\u0600-\u06FFa-zA-Z0-9]/g, "");
+}
 
-  function cleanPhone(value) {
-    return String(value || "").replace(/\D/g, "");
-  }
+function cleanPhone(value) {
+return String(value || "").replace(/\D/g, "");
+}
 
-  function editDistanceOne(a, b) {
-    if (Math.abs(a.length - b.length) > 1) return false;
+function editDistanceOne(a, b) {
+if (Math.abs(a.length - b.length) > 1) return false;
 
-    let i = 0, j = 0, differences = 0;
+let i = 0, j = 0, differences = 0;  
 
-    while (i < a.length && j < b.length) {
-      if (a[i] === b[j]) {
-        i++;
-        j++;
-      } else {
-        differences++;
-        if (differences > 1) return false;
+while (i < a.length && j < b.length) {  
+  if (a[i] === b[j]) {  
+    i++;  
+    j++;  
+  } else {  
+    differences++;  
+    if (differences > 1) return false;  
 
-        if (a.length >= b.length) i++;
-        if (b.length >= a.length) j++;
-      }
-    }
+    if (a.length >= b.length) i++;  
+    if (b.length >= a.length) j++;  
+  }  
+}  
 
-    if (i < a.length || j < b.length) differences++;
+if (i < a.length || j < b.length) differences++;  
 
-    return differences === 1;
-  }
+return differences === 1;
 
-  function findGroups(keyFunction) {
-    const groups = new Map();
+}
 
-    currentStudents.forEach(student => {
-      const key = keyFunction(student);
-      if (!key) return;
+function findGroups(keyFunction) {
+const groups = new Map();
 
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(student);
-    });
+currentStudents.forEach(student => {  
+  const key = keyFunction(student);  
+  if (!key) return;  
 
-    return [...groups.values()].filter(group => group.length > 1);
-  }
+  if (!groups.has(key)) groups.set(key, []);  
+  groups.get(key).push(student);  
+});  
 
-  function showGroup(title, groups) {
-    if (!groups.length) return;
+return [...groups.values()].filter(group => group.length > 1);
 
-    const heading = document.createElement("h3");
-    heading.textContent = title + " (" + groups.length + ")";
-    panel.appendChild(heading);
+}
 
-    groups.forEach(group => {
-      const card = document.createElement("div");
-      card.className = "student";
+function showGroup(title, groups) {
+if (!groups.length) return;
 
-      group.forEach(student => {
-        const line = document.createElement("p");
-        line.textContent =
-          fullStudentName(student) +
-          " — الرقم المدرسي: " +
-          (student.student_number || "غير محدد") +
-          " — الهاتف: " +
-          (student.phone || "غير محدد");
+const heading = document.createElement("h3");  
+heading.textContent = title + " (" + groups.length + ")";  
+panel.appendChild(heading);  
 
-        card.appendChild(line);
-      });
+groups.forEach(group => {  
+  const card = document.createElement("div");  
+  card.className = "student";  
 
-      panel.appendChild(card);
-    });
-  }
+  group.forEach(student => {  
+    const line = document.createElement("p");  
+    line.textContent =  
+      fullStudentName(student) +  
+      " — الرقم المدرسي: " +  
+      (student.student_number || "غير محدد") +  
+      " — الهاتف: " +  
+      (student.phone || "غير محدد");  
 
-  button.addEventListener("click", function () {
-    panel.replaceChildren();
-    panel.classList.toggle("hidden");
+    card.appendChild(line);  
+  });  
 
-    if (panel.classList.contains("hidden")) return;
+  panel.appendChild(card);  
+});
 
-    const numberGroups = findGroups(s =>
-      String(s.student_number || "").trim()
-    );
+}
 
-    const phoneGroups = findGroups(s =>
-      cleanPhone(s.phone)
-    );
+button.addEventListener("click", function () {
+panel.replaceChildren();
+panel.classList.toggle("hidden");
 
-    const nameGroups = findGroups(s =>
-      cleanName(fullStudentName(s))
-    );
+if (panel.classList.contains("hidden")) return;  
 
-    const similarNames = [];
+const numberGroups = findGroups(s =>  
+  String(s.student_number || "").trim()  
+);  
 
-    for (let i = 0; i < currentStudents.length; i++) {
-      for (let j = i + 1; j < currentStudents.length; j++) {
-        const first = currentStudents[i];
-        const second = currentStudents[j];
+const phoneGroups = findGroups(s =>  
+  cleanPhone(s.phone)  
+);  
 
-        const a = cleanName(fullStudentName(first));
-        const b = cleanName(fullStudentName(second));
+const nameGroups = findGroups(s =>  
+  cleanName(fullStudentName(s))  
+);  
 
-        if (
-          a.length >= 6 &&
-          b.length >= 6 &&
-          a !== b &&
-          editDistanceOne(a, b)
-        ) {
-          similarNames.push([first, second]);
-        }
-      }
-    }
+const similarNames = [];  
 
-    const heading = document.createElement("h3");
-    heading.textContent = "نتائج فحص تكرار الطلاب";
-    panel.appendChild(heading);
+for (let i = 0; i < currentStudents.length; i++) {  
+  for (let j = i + 1; j < currentStudents.length; j++) {  
+    const first = currentStudents[i];  
+    const second = currentStudents[j];  
 
-    showGroup("الأرقام المدرسية المكررة", numberGroups);
-    showGroup("أرقام الهواتف المكررة", phoneGroups);
-    showGroup("الأسماء المتطابقة", nameGroups);
-    showGroup("الأسماء المتشابهة وتحتاج مراجعة", similarNames);
+    const a = cleanName(fullStudentName(first));  
+    const b = cleanName(fullStudentName(second));  
 
-    if (
-      !numberGroups.length &&
-      !phoneGroups.length &&
-      !nameGroups.length &&
-      !similarNames.length
-    ) {
-      panel.textContent = "لم يتم العثور على حالات تكرار أو تشابه وفق معايير الفحص.";
-    }
+    if (  
+      a.length >= 6 &&  
+      b.length >= 6 &&  
+      a !== b &&  
+      editDistanceOne(a, b)  
+    ) {  
+      similarNames.push([first, second]);  
+    }  
+  }  
+}  
 
-    const note = document.createElement("p");
-    note.textContent =
-      "ملاحظة: هذه نتائج للمراجعة فقط. لا يتم حذف أو تعديل أي طالب تلقائياً.";
-    note.style.color = "#8e44ad";
-    panel.appendChild(note);
-  });
+const heading = document.createElement("h3");  
+heading.textContent = "نتائج فحص تكرار الطلاب";  
+panel.appendChild(heading);  
+
+showGroup("الأرقام المدرسية المكررة", numberGroups);  
+showGroup("أرقام الهواتف المكررة", phoneGroups);  
+showGroup("الأسماء المتطابقة", nameGroups);  
+showGroup("الأسماء المتشابهة وتحتاج مراجعة", similarNames);  
+
+if (  
+  !numberGroups.length &&  
+  !phoneGroups.length &&  
+  !nameGroups.length &&  
+  !similarNames.length  
+) {  
+  panel.textContent = "لم يتم العثور على حالات تكرار أو تشابه وفق معايير الفحص.";  
+}  
+
+const note = document.createElement("p");  
+note.textContent =  
+  "ملاحظة: هذه نتائج للمراجعة فقط. لا يتم حذف أو تعديل أي طالب تلقائياً.";  
+note.style.color = "#8e44ad";  
+panel.appendChild(note);
+
+});
 })();
 
-  
 // ===== البحث عن الطالب وطباعة بطاقة بياناته =====
 (function () {
-  if (document.getElementById("studentCardSearch")) return;
+if (document.getElementById("studentCardSearch")) return;
 
-  const list = $("studentsList");
-  if (!list) return;
+const list = $("studentsList");
+if (!list) return;
 
-  const box = document.createElement("div");
-  box.style.cssText =
-    "background:#eef5ff;padding:15px;border-radius:10px;margin:15px 0;text-align:center";
+const box = document.createElement("div");
+box.style.cssText =
+"background:#eef5ff;padding:15px;border-radius:10px;margin:15px 0;text-align:center";
 
-  const title = document.createElement("h3");
-  title.textContent = "🪪 البحث عن طالب وطباعة بطاقة بياناته";
+const title = document.createElement("h3");
+title.textContent = "🪪 البحث عن طالب وطباعة بطاقة بياناته";
 
-  const input = document.createElement("input");
-  input.id = "studentCardSearch";
-  input.placeholder = "اكتب اسم الطالب أو الرقم المدرسي";
-  input.style.cssText =
-    "width:95%;padding:12px;margin:8px;border:1px solid #aaa;border-radius:8px";
+const input = document.createElement("input");
+input.id = "studentCardSearch";
+input.placeholder = "اكتب اسم الطالب أو الرقم المدرسي";
+input.style.cssText =
+"width:95%;padding:12px;margin:8px;border:1px solid #aaa;border-radius:8px";
 
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = "بحث وطباعة البطاقة";
-  button.style.cssText =
-    "background:#1769aa;color:white;padding:12px 20px;border:0;border-radius:8px";
+const button = document.createElement("button");
+button.type = "button";
+button.textContent = "بحث وطباعة البطاقة";
+button.style.cssText =
+"background:#1769aa;color:white;padding:12px 20px;border:0;border-radius:8px";
 
-  box.append(title, input, button);
-  list.insertAdjacentElement("beforebegin", box);
+box.append(title, input, button);
+list.insertAdjacentElement("beforebegin", box);
 
-  button.addEventListener("click", function () {
-    const query = input.value.trim().toLowerCase();
+button.addEventListener("click", function () {
+const query = input.value.trim().toLowerCase();
 
-    if (!query) {
-      alert("اكتب اسم الطالب أو رقمه المدرسي أولاً.");
-      return;
-    }
+if (!query) {  
+  alert("اكتب اسم الطالب أو رقمه المدرسي أولاً.");  
+  return;  
+}  
 
-    const matches = currentStudents.filter(student =>
-      fullStudentName(student).toLowerCase().includes(query) ||
-      String(student.student_number || "").toLowerCase().includes(query)
-    );
+const matches = currentStudents.filter(student =>  
+  fullStudentName(student).toLowerCase().includes(query) ||  
+  String(student.student_number || "").toLowerCase().includes(query)  
+);  
 
-    if (!matches.length) {
-      alert("لم يتم العثور على الطالب.");
-      return;
-    }
+if (!matches.length) {  
+  alert("لم يتم العثور على الطالب.");  
+  return;  
+}  
 
-    if (matches.length > 1) {
-      alert("عُثر على أكثر من طالب. يرجى كتابة الاسم الكامل أو الرقم المدرسي.");
-      return;
-    }
+if (matches.length > 1) {  
+  alert("عُثر على أكثر من طالب. يرجى كتابة الاسم الكامل أو الرقم المدرسي.");  
+  return;  
+}  
 
-    const student = matches[0];
+const student = matches[0];  
 
-    const safe = value => String(value || "غير متوفر")
-      .replace(/[&<>"']/g, c => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;",
-        '"': "&quot;", "'": "&#39;"
-      })[c]);
+const safe = value => String(value || "غير متوفر")  
+  .replace(/[&<>"']/g, c => ({  
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",  
+    '"': "&quot;", "'": "&#39;"  
+  })[c]);  
 
-    const printWindow = window.open("", "_blank");
+const printWindow = window.open("", "_blank");  
 
-    if (!printWindow) {
-      alert("يرجى السماح بالنوافذ المنبثقة للطباعة.");
-      return;
-    }
+if (!printWindow) {  
+  alert("يرجى السماح بالنوافذ المنبثقة للطباعة.");  
+  return;  
+}  
 
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html lang="ar" dir="rtl">
-      <head>
-        <meta charset="UTF-8">
-        <title>بطاقة بيانات الطالب</title>
-        <style>
-          body{font-family:Arial;padding:25px;direction:rtl}
-          .card{border:2px solid #245b86;border-radius:12px;
-          padding:25px;max-width:650px;margin:30px auto}
-          h2{text-align:center;color:#245b86}
-          .row{padding:12px;border-bottom:1px solid #ddd;font-size:18px}
-          @page{size:A4;margin:20mm}
-        </style>
-      </head>
-      <body>
-        <div class="card">
-          <h2>إعدادية الحرية المهنية</h2>
-          <h2>بطاقة بيانات الطالب</h2>
-          <div class="row">اسم الطالب: ${safe(fullStudentName(student))}</div>
-          <div class="row">الرقم المدرسي: ${safe(student.student_number)}</div>
-          <div class="row">القسم: ${safe(student.department)}</div>
-          <div class="row">المرحلة: ${safe(student.stage)}</div>
-          <div class="row">الشعبة: ${safe(student.section)}</div>
-          <div class="row">رقم الهاتف: ${safe(student.phone)}</div>
-        </div>
-        <script>
-          window.onload = function(){window.print();};
-        <\/script>
-      </body>
-      </html>
-    `);
+printWindow.document.write(`  
+  <!DOCTYPE html>  
+  <html lang="ar" dir="rtl">  
+  <head>  
+    <meta charset="UTF-8">  
+    <title>بطاقة بيانات الطالب</title>  
+    <style>  
+      body{font-family:Arial;padding:25px;direction:rtl}  
+      .card{border:2px solid #245b86;border-radius:12px;  
+      padding:25px;max-width:650px;margin:30px auto}  
+      h2{text-align:center;color:#245b86}  
+      .row{padding:12px;border-bottom:1px solid #ddd;font-size:18px}  
+      @page{size:A4;margin:20mm}  
+    </style>  
+  </head>  
+  <body>  
+    <div class="card">  
+      <h2>إعدادية الحرية المهنية</h2>  
+      <h2>بطاقة بيانات الطالب</h2>  
+      <div class="row">اسم الطالب: ${safe(fullStudentName(student))}</div>  
+      <div class="row">الرقم المدرسي: ${safe(student.student_number)}</div>  
+      <div class="row">القسم: ${safe(student.department)}</div>  
+      <div class="row">المرحلة: ${safe(student.stage)}</div>  
+      <div class="row">الشعبة: ${safe(student.section)}</div>  
+      <div class="row">رقم الهاتف: ${safe(student.phone)}</div>  
+    </div>  
+    <script>  
+      window.onload = function(){window.print();};  
+    <\/script>  
+  </body>  
+  </html>  
+`);  
 
-    printWindow.document.close();
-  });
+printWindow.document.close();
+
+});
 })();
 
-  
-
- 
-// ===== بطاقات الطلاب: صورة شخصية وطباعة فردية وجماعية =====
+// ===== طباعة بطاقات تعريف جميع الطلاب =====
 (function () {
-  if (document.getElementById("printAllStudentCards")) return;
+if (document.getElementById("printAllStudentCards")) return;
 
-  const list = $("studentsList");
-  if (!list) return;
+const list = $("studentsList");
+if (!list) return;
 
-  const styleButton = `
-    padding:12px 16px;
-    border:0;
-    border-radius:8px;
-    color:white;
-    margin:8px 4px;
-    cursor:pointer;
-    font-size:15px;
-  `;
+const button = document.createElement("button");
+button.id = "printAllStudentCards";
+button.type = "button";
+button.textContent = "🪪 طباعة بطاقات الطلاب دفعة واحدة";
+button.style.cssText =
+"background:#1769aa;color:white;padding:13px 18px;border:0;border-radius:8px;margin:12px 0;cursor:pointer";
 
-  const box = document.createElement("div");
-  box.style.cssText =
-    "background:#eef5ff;padding:15px;border-radius:10px;margin:15px 0;text-align:center";
+list.insertAdjacentElement("beforebegin", button);
 
-  const heading = document.createElement("h3");
-  heading.textContent = "🪪 طباعة بطاقات تعريف الطلاب";
+button.addEventListener("click", function () {
+const students = getFilteredStudents();
 
-  const individualInput = document.createElement("input");
-  individualInput.id = "singleStudentCardSearch";
-  individualInput.placeholder = "رقم الطالب المدرسي للطباعة الفردية";
-  individualInput.style.cssText =
-    "width:95%;padding:12px;margin:8px;border:1px solid #aaa;border-radius:8px";
+if (!students || !students.length) {  
+  alert("لا يوجد طلاب للطباعة.");  
+  return;  
+}  
 
-  const individualButton = document.createElement("button");
-  individualButton.type = "button";
-  individualButton.textContent = "🖨️ طباعة بطاقة طالب واحد";
-  individualButton.style.cssText = styleButton + "background:#198754";
+const safe = value => String(value || "غير متوفر")  
+  .replace(/[&<>"']/g, c => ({  
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",  
+    '"': "&quot;", "'": "&#39;"  
+  })[c]);  
 
-  const allButton = document.createElement("button");
-  allButton.id = "printAllStudentCards";
-  allButton.type = "button";
-  allButton.textContent = "🪪 طباعة بطاقات الطلاب حسب التصفية";
-  allButton.style.cssText = styleButton + "background:#1769aa";
+const cards = students.map(student => `  
+  <div class="card">  
+    <h3>إعدادية الحرية المهنية</h3>  
+    <h4>بطاقة تعريف الطالب</h4>  
+    <div class="name">${safe(fullStudentName(student))}</div>  
+    <p>الرقم المدرسي: ${safe(student.student_number)}</p>  
+    <p>القسم: ${safe(student.department)}</p>  
+    <p>المرحلة: ${safe(student.stage)}</p>  
+    <p>الشعبة: ${safe(student.section)}</p>  
+  </div>  
+`).join("");  
 
-  box.append(heading, individualInput, individualButton, allButton);
-  list.insertAdjacentElement("beforebegin", box);
+const printWindow = window.open("", "_blank");  
 
-  function safe(value) {
-    return String(value || "غير متوفر").replace(/[&<>"']/g, c => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;",
-      '"': "&quot;", "'": "&#39;"
-    })[c]);
-  }
+if (!printWindow) {  
+  alert("يرجى السماح بالنوافذ المنبثقة حتى تتم الطباعة.");  
+  return;  
+}  
 
-  function cardHTML(student) {
-    return `
-      <div class="card">
-        <div class="photo">الصورة الشخصية</div>
-        <h3>إعدادية الحرية المهنية</h3>
-        <h4>بطاقة تعريف الطالب</h4>
-        <div class="name">${safe(fullStudentName(student))}</div>
-        <p>الرقم المدرسي: ${safe(student.student_number)}</p>
-        <p>القسم: ${safe(student.department)}</p>
-        <p>المرحلة: ${safe(student.stage)}</p>
-        <p>الشعبة: ${safe(student.section)}</p>
-      </div>
-    `;
-  }
+printWindow.document.write(`  
+  <!DOCTYPE html>  
+  <html lang="ar" dir="rtl">  
+  <head>  
+    <meta charset="UTF-8">  
+    <title>بطاقات تعريف الطلاب</title>  
+    <style>  
+      * { box-sizing: border-box; }  
+      body {  
+        font-family: Arial, sans-serif;  
+        direction: rtl;  
+        margin: 10mm;  
+      }  
+      .summary {  
+        text-align: center;  
+        margin-bottom: 15px;  
+      }  
+      .cards {  
+        display: grid;  
+        grid-template-columns: 1fr 1fr;  
+        gap: 10mm;  
+      }  
+      .card {  
+        border: 2px solid #245b86;  
+        border-radius: 10px;  
+        padding: 12px;  
+        min-height: 65mm;  
+        break-inside: avoid;  
+        page-break-inside: avoid;  
+      }  
+      h3, h4 { text-align: center; margin: 7px 0; }  
+      h3 { color: #245b86; }  
+      .name {  
+        text-align: center;  
+        font-weight: bold;  
+        font-size: 17px;  
+        margin: 12px 0;  
+      }  
+      p {  
+        margin: 8px 0;  
+        font-size: 13px;  
+      }  
+      @page {  
+        size: A4 portrait;  
+        margin: 10mm;  
+      }  
+      @media print {  
+        .summary { display: none; }  
+      }  
+    </style>  
+  </head>  
+  <body>  
+    <div class="summary">  
+      <h2>بطاقات تعريف الطلاب</h2>  
+      <p>عدد البطاقات: ${students.length}</p>  
+    </div>  
+    <div class="cards">${cards}</div>  
+    <script>  
+      window.onload = function () {  
+        window.print();  
+      };  
+    <\/script>  
+  </body>  
+  </html>  
+`);  
 
-  function printCards(students) {
-    if (!students.length) {
-      alert("لا يوجد طلاب للطباعة.");
-      return;
-    }
+printWindow.document.close();
 
-    const cards = students.map(cardHTML).join("");
-    const printWindow = window.open("", "_blank");
-
-    if (!printWindow) {
-      alert("يرجى السماح بالنوافذ المنبثقة للطباعة.");
-      return;
-    }
-
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html lang="ar" dir="rtl">
-      <head>
-        <meta charset="UTF-8">
-        <title>بطاقات الطلاب - إعدادية الحرية المهنية</title>
-        <style>
-          * { box-sizing:border-box; }
-          body {
-            font-family:Arial,sans-serif;
-            direction:rtl;
-            margin:10mm;
-          }
-          .cards {
-            display:grid;
-            grid-template-columns:1fr 1fr;
-            gap:10mm;
-          }
-          .card {
-            position:relative;
-            border:2px solid #245b86;
-            border-radius:10px;
-            padding:12px;
-            padding-top:14px;
-            min-height:70mm;
-            break-inside:avoid;
-            page-break-inside:avoid;
-          }
-          .photo {
-            position:absolute;
-            top:10px;
-            left:10px;
-            width:27mm;
-            height:34mm;
-            border:1.5px solid #555;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            text-align:center;
-            font-size:11px;
-            color:#777;
-            background:white;
-          }
-          h3,h4 {text-align:center;margin:7px 0}
-          h3 {color:#245b86}
-          h4 {margin-bottom:12px}
-          .name {
-            text-align:center;
-            font-weight:bold;
-            font-size:16px;
-            margin:14px 0;
-            padding-left:25mm;
-          }
-          p {margin:8px 0;font-size:13px}
-          @page {size:A4 portrait;margin:10mm}
-          @media print {
-            .cards {gap:8mm}
-          }
-        </style>
-      </head>
-      <body>
-        <div class="cards">${cards}</div>
-        <script>
-          window.onload = function(){window.print();};
-        <\/script>
-      </body>
-      </html>
-    `);
-
-    printWindow.document.close();
-  }
-
-  individualButton.addEventListener("click", function () {
-    const number = individualInput.value.trim();
-
-    if (!number) {
-      alert("أدخل الرقم المدرسي للطالب.");
-      return;
-    }
-
-    const matches = currentStudents.filter(student =>
-      String(student.student_number || "").trim() === number
-    );
-
-    if (!matches.length) {
-      alert("لم يتم العثور على طالب بهذا الرقم.");
-      return;
-    }
-
-    printCards([matches[0]]);
-  });
-
-  allButton.addEventListener("click", function () {
-    printCards(getFilteredStudents() || []);
-  });
-})();
-       <\/script>
-      </body>
-      </html>
-    `);
-
-    printWindow.document.close();
-  });
+});
 })();
 
-  
-</script>
-</body>
+</script>  
+</body>  
 </html>
