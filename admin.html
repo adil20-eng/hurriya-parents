@@ -2120,6 +2120,168 @@ if (sectionFilter) {
 })();
 
   
+// ===== كشف الطلاب المكررين والمتشابهين =====
+(function () {
+  if (document.getElementById("duplicateStudentsButton")) return;
+
+  const listElement = $("studentsList");
+  if (!listElement) return;
+
+  const button = document.createElement("button");
+  button.id = "duplicateStudentsButton";
+  button.type = "button";
+  button.textContent = "🔎 كشف الطلاب المكررين";
+  button.style.background = "#8e44ad";
+
+  const panel = document.createElement("div");
+  panel.id = "duplicateStudentsPanel";
+  panel.className = "hidden";
+  panel.style.cssText =
+    "background:#f7f0fa;border:1px solid #d7b5e5;border-radius:10px;padding:12px;margin:12px 0;text-align:right";
+
+  listElement.insertAdjacentElement("beforebegin", button);
+  button.insertAdjacentElement("afterend", panel);
+
+  function cleanName(value) {
+    return normalizeStudentName(value)
+      .replace(/[\u064B-\u065F\u0670ـ]/g, "")
+      .replace(/[^\u0600-\u06FFa-zA-Z0-9]/g, "");
+  }
+
+  function cleanPhone(value) {
+    return String(value || "").replace(/\D/g, "");
+  }
+
+  function editDistanceOne(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+
+    let i = 0, j = 0, differences = 0;
+
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) {
+        i++;
+        j++;
+      } else {
+        differences++;
+        if (differences > 1) return false;
+
+        if (a.length >= b.length) i++;
+        if (b.length >= a.length) j++;
+      }
+    }
+
+    if (i < a.length || j < b.length) differences++;
+
+    return differences === 1;
+  }
+
+  function findGroups(keyFunction) {
+    const groups = new Map();
+
+    currentStudents.forEach(student => {
+      const key = keyFunction(student);
+      if (!key) return;
+
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(student);
+    });
+
+    return [...groups.values()].filter(group => group.length > 1);
+  }
+
+  function showGroup(title, groups) {
+    if (!groups.length) return;
+
+    const heading = document.createElement("h3");
+    heading.textContent = title + " (" + groups.length + ")";
+    panel.appendChild(heading);
+
+    groups.forEach(group => {
+      const card = document.createElement("div");
+      card.className = "student";
+
+      group.forEach(student => {
+        const line = document.createElement("p");
+        line.textContent =
+          fullStudentName(student) +
+          " — الرقم المدرسي: " +
+          (student.student_number || "غير محدد") +
+          " — الهاتف: " +
+          (student.phone || "غير محدد");
+
+        card.appendChild(line);
+      });
+
+      panel.appendChild(card);
+    });
+  }
+
+  button.addEventListener("click", function () {
+    panel.replaceChildren();
+    panel.classList.toggle("hidden");
+
+    if (panel.classList.contains("hidden")) return;
+
+    const numberGroups = findGroups(s =>
+      String(s.student_number || "").trim()
+    );
+
+    const phoneGroups = findGroups(s =>
+      cleanPhone(s.phone)
+    );
+
+    const nameGroups = findGroups(s =>
+      cleanName(fullStudentName(s))
+    );
+
+    const similarNames = [];
+
+    for (let i = 0; i < currentStudents.length; i++) {
+      for (let j = i + 1; j < currentStudents.length; j++) {
+        const first = currentStudents[i];
+        const second = currentStudents[j];
+
+        const a = cleanName(fullStudentName(first));
+        const b = cleanName(fullStudentName(second));
+
+        if (
+          a.length >= 6 &&
+          b.length >= 6 &&
+          a !== b &&
+          editDistanceOne(a, b)
+        ) {
+          similarNames.push([first, second]);
+        }
+      }
+    }
+
+    const heading = document.createElement("h3");
+    heading.textContent = "نتائج فحص تكرار الطلاب";
+    panel.appendChild(heading);
+
+    showGroup("الأرقام المدرسية المكررة", numberGroups);
+    showGroup("أرقام الهواتف المكررة", phoneGroups);
+    showGroup("الأسماء المتطابقة", nameGroups);
+    showGroup("الأسماء المتشابهة وتحتاج مراجعة", similarNames);
+
+    if (
+      !numberGroups.length &&
+      !phoneGroups.length &&
+      !nameGroups.length &&
+      !similarNames.length
+    ) {
+      panel.textContent = "لم يتم العثور على حالات تكرار أو تشابه وفق معايير الفحص.";
+    }
+
+    const note = document.createElement("p");
+    note.textContent =
+      "ملاحظة: هذه نتائج للمراجعة فقط. لا يتم حذف أو تعديل أي طالب تلقائياً.";
+    note.style.color = "#8e44ad";
+    panel.appendChild(note);
+  });
+})();
+
+  
 </script>
 </body>
 </html>
