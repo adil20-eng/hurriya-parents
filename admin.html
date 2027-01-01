@@ -2282,6 +2282,111 @@ if (sectionFilter) {
 })();
 
   
+// ===== البحث عن الطالب وطباعة بطاقة بياناته =====
+(function () {
+  if (document.getElementById("studentCardSearch")) return;
+
+  const list = $("studentsList");
+  if (!list) return;
+
+  const box = document.createElement("div");
+  box.style.cssText =
+    "background:#eef5ff;padding:15px;border-radius:10px;margin:15px 0;text-align:center";
+
+  const title = document.createElement("h3");
+  title.textContent = "🪪 البحث عن طالب وطباعة بطاقة بياناته";
+
+  const input = document.createElement("input");
+  input.id = "studentCardSearch";
+  input.placeholder = "اكتب اسم الطالب أو الرقم المدرسي";
+  input.style.cssText =
+    "width:95%;padding:12px;margin:8px;border:1px solid #aaa;border-radius:8px";
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "بحث وطباعة البطاقة";
+  button.style.cssText =
+    "background:#1769aa;color:white;padding:12px 20px;border:0;border-radius:8px";
+
+  box.append(title, input, button);
+  list.insertAdjacentElement("beforebegin", box);
+
+  button.addEventListener("click", function () {
+    const query = input.value.trim().toLowerCase();
+
+    if (!query) {
+      alert("اكتب اسم الطالب أو رقمه المدرسي أولاً.");
+      return;
+    }
+
+    const matches = currentStudents.filter(student =>
+      fullStudentName(student).toLowerCase().includes(query) ||
+      String(student.student_number || "").toLowerCase().includes(query)
+    );
+
+    if (!matches.length) {
+      alert("لم يتم العثور على الطالب.");
+      return;
+    }
+
+    if (matches.length > 1) {
+      alert("عُثر على أكثر من طالب. يرجى كتابة الاسم الكامل أو الرقم المدرسي.");
+      return;
+    }
+
+    const student = matches[0];
+
+    const safe = value => String(value || "غير متوفر")
+      .replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;",
+        '"': "&quot;", "'": "&#39;"
+      })[c]);
+
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+      alert("يرجى السماح بالنوافذ المنبثقة للطباعة.");
+      return;
+    }
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html lang="ar" dir="rtl">
+      <head>
+        <meta charset="UTF-8">
+        <title>بطاقة بيانات الطالب</title>
+        <style>
+          body{font-family:Arial;padding:25px;direction:rtl}
+          .card{border:2px solid #245b86;border-radius:12px;
+          padding:25px;max-width:650px;margin:30px auto}
+          h2{text-align:center;color:#245b86}
+          .row{padding:12px;border-bottom:1px solid #ddd;font-size:18px}
+          @page{size:A4;margin:20mm}
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <h2>إعدادية الحرية المهنية</h2>
+          <h2>بطاقة بيانات الطالب</h2>
+          <div class="row">اسم الطالب: ${safe(fullStudentName(student))}</div>
+          <div class="row">الرقم المدرسي: ${safe(student.student_number)}</div>
+          <div class="row">القسم: ${safe(student.department)}</div>
+          <div class="row">المرحلة: ${safe(student.stage)}</div>
+          <div class="row">الشعبة: ${safe(student.section)}</div>
+          <div class="row">رقم الهاتف: ${safe(student.phone)}</div>
+        </div>
+        <script>
+          window.onload = function(){window.print();};
+        <\/script>
+      </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+  });
+})();
+
+  
 </script>
 </body>
 </html>
