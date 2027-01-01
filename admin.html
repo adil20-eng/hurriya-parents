@@ -1992,6 +1992,47 @@ wb,
   });
 })();
 
+
+// ===== عداد الطلاب حسب الفلاتر الحالية =====
+(function () {
+  if (document.getElementById("filteredStudentsCount")) return;
+
+  const searchBox = document.getElementById("searchStudent");
+  if (!searchBox) return;
+
+  const counter = document.createElement("div");
+  counter.id = "filteredStudentsCount";
+  counter.style.cssText = `
+    background:#e8f4ff;
+    color:#14518a;
+    border:1px solid #b8d9f5;
+    border-radius:10px;
+    padding:13px;
+    margin:12px 0;
+    font-size:18px;
+    font-weight:bold;
+    text-align:center;
+  `;
+
+  searchBox.insertAdjacentElement("afterend", counter);
+
+  function refreshStudentsCounter() {
+    if (typeof getFilteredStudents !== "function") return;
+
+    const students = getFilteredStudents() || [];
+    counter.textContent = "عدد الطلاب حسب التصفية الحالية: " + students.length;
+  }
+
+  const oldRenderStudents = renderStudents;
+
+  renderStudents = function () {
+    oldRenderStudents.apply(this, arguments);
+    refreshStudentsCounter();
+  };
+
+  refreshStudentsCounter();
+})();
+
   
 </script>
 </body>
