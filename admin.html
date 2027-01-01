@@ -100,6 +100,11 @@ button:disabled{opacity:.6}
 <input id="studentDepartment" placeholder="القسم">  
 <input id="studentStage" placeholder="المرحلة">  
 <input id="studentSection" placeholder="الشعبة">  
+<label for="affiliateStudent" style="display:flex;align-items:center;gap:10px;text-align:right;background:#fff7e6;border:1px solid #e5c77a;border-radius:8px;padding:12px;margin:7px 0;font-weight:bold;">
+<input id="affiliateStudent" type="checkbox" style="width:22px;height:22px;margin:0;flex:0 0 auto;">
+الطالب انتساب للعام الدراسي ٢٠٢٦ - ٢٠٢٧
+</label>
+<p class="small" style="text-align:right">يُحفظ اختيار الانتساب في هذا المتصفح، ولا يغيّر بيانات قاعدة الطلبة.</p>
 <button id="saveStudent" type="submit">إضافة الطالب</button>  
 <button id="cancelEdit" class="cancelButton hidden" type="button">إلغاء التعديل</button>  
 </form>  
@@ -237,6 +242,14 @@ function fullStudentName(s){
 return mergeNames(s.student_name,s.parent_name);  
 }  
   
+// حالة الانتساب محلية في متصفح الإدارة لتجنب أي تغيير على قاعدة البيانات.
+function affiliateStorageKey(student){return "hurriya_affiliate_"+String(student.student_number||student.id||"");}
+function isAffiliateStudent(student){try{return localStorage.getItem(affiliateStorageKey(student))==="1";}catch(e){return false;}}
+function saveAffiliateStatus(studentNumber,isAffiliate){
+try{const key="hurriya_affiliate_"+String(studentNumber||"");if(!studentNumber)return;if(isAffiliate)localStorage.setItem(key,"1");else localStorage.removeItem(key);}
+catch(e){console.warn("تعذر حفظ حالة الانتساب في هذا المتصفح",e);}
+}
+
 function normalizeStudentName(value){  
 return String(value||"").trim().replace(/\s+/g," ").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي");  
 }  
@@ -392,6 +405,7 @@ $("studentPhone").value=s.phone||"";
 $("studentDepartment").value=s.department||"";  
 $("studentStage").value=s.stage||"";  
 $("studentSection").value=s.section||"";  
+$("affiliateStudent").checked=isAffiliateStudent(s);
 $("saveStudent").textContent="حفظ التعديل";  
 $("cancelEdit").classList.remove("hidden");  
 $("studentForm").scrollIntoView({behavior:"smooth"});  
@@ -418,6 +432,7 @@ list.append(item);
   
 function resetStudentForm(){  
 $("studentForm").reset();  
+$("affiliateStudent").checked=false;
 editingId=null;  
 $("studentNumber").value=nextStudentNumber();  
 $("saveStudent").textContent="إضافة الطالب";  
@@ -778,8 +793,9 @@ parent_name:"",
 phone:$("studentPhone").value.trim(),  
 department:$("studentDepartment").value.trim(),  
 stage:$("studentStage").value.trim(),  
-section:$("studentSection").value.trim()  
-};  
+section:$("studentSection").value.trim()
+};
+const affiliateChecked=$("affiliateStudent").checked;
 if(!data.student_number||!data.student_name)return alert("يرجى إدخال الاسم الكامل.");  
 const duplicate=currentStudents.find(s=>String(s.student_number||"")===data.student_number&&String(s.id)!==String(editingId));  
 if(duplicate)return alert("هذا الرقم المدرسي مسجل لطالب آخر.");  
@@ -790,6 +806,7 @@ $("saveStudent").disabled=true;
 try{  
 if(editingId!==null)await apiRequest("/students/"+editingId,"PUT",data);  
 else await apiRequest("/students","POST",data);  
+saveAffiliateStatus(data.student_number,affiliateChecked);
 resetStudentForm();  
 await loadStudents();  
 $("studentMessage").textContent="تم حفظ بيانات الطالب بنجاح.";  
@@ -2307,20 +2324,32 @@ printWindow.document.write(`
       .card{border:2px solid #245b86;border-radius:12px;  
       padding:25px;max-width:650px;margin:30px auto}  
       h2{text-align:center;color:#245b86}  
-      .row{padding:12px;border-bottom:1px solid #ddd;font-size:18px}  
+      .row{padding:12px;border-bottom:1px solid #ddd;font-size:18px}
+      .card-body{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:18px}
+      .details{flex:1;min-width:0}
+      .affiliate-note{margin-top:14px;padding:10px;border:1px solid #b7791f;background:#fff7e6;color:#7c4a03;font-weight:bold;text-align:center;font-size:15px}
+      .photo-frame{width:34mm;height:44mm;flex:0 0 34mm;border:2px dashed #245b86;
+        display:flex;align-items:center;justify-content:center;text-align:center;
+        color:#64748b;font-size:12px;background:#fff}
       @page{size:A4;margin:20mm}  
     </style>  
   </head>  
   <body>  
     <div class="card">  
-      <h2>إعدادية الحرية المهنية</h2>  
-      <h2>بطاقة بيانات الطالب</h2>  
-      <div class="row">اسم الطالب: ${safe(fullStudentName(student))}</div>  
-      <div class="row">الرقم المدرسي: ${safe(student.student_number)}</div>  
-      <div class="row">القسم: ${safe(student.department)}</div>  
-      <div class="row">المرحلة: ${safe(student.stage)}</div>  
-      <div class="row">الشعبة: ${safe(student.section)}</div>  
-      <div class="row">رقم الهاتف: ${safe(student.phone)}</div>  
+      <h2>إعدادية الحرية المهنية</h2>
+      <h2>بطاقة بيانات الطالب</h2>
+      <div class="card-body">
+        <div class="details">
+          <div class="row">اسم الطالب: ${safe(fullStudentName(student))}</div>
+          <div class="row">الرقم المدرسي: ${safe(student.student_number)}</div>
+          <div class="row">القسم: ${safe(student.department)}</div>
+          <div class="row">المرحلة: ${safe(student.stage)}</div>
+          <div class="row">الشعبة: ${safe(student.section)}</div>
+          <div class="row">رقم الهاتف: ${safe(student.phone)}</div>
+          ${isAffiliateStudent(student)?'<div class="affiliate-note">ملاحظة: الطالب انتساب للعام الدراسي ٢٠٢٦ - ٢٠٢٧</div>':''}
+        </div>
+        <div class="photo-frame">مكان لصق صورة الطالب</div>
+      </div>  
     </div>  
     <script>  
       window.onload = function(){window.print();};  
@@ -2368,11 +2397,17 @@ const cards = students.map(student => `
   <div class="card">  
     <h3>إعدادية الحرية المهنية</h3>  
     <h4>بطاقة تعريف الطالب</h4>  
-    <div class="name">${safe(fullStudentName(student))}</div>  
-    <p>الرقم المدرسي: ${safe(student.student_number)}</p>  
-    <p>القسم: ${safe(student.department)}</p>  
-    <p>المرحلة: ${safe(student.stage)}</p>  
-    <p>الشعبة: ${safe(student.section)}</p>  
+    <div class="card-body">
+      <div class="details">
+        <div class="name">${safe(fullStudentName(student))}</div>
+        <p>الرقم المدرسي: ${safe(student.student_number)}</p>
+        <p>القسم: ${safe(student.department)}</p>
+        <p>المرحلة: ${safe(student.stage)}</p>
+        <p>الشعبة: ${safe(student.section)}</p>
+        ${isAffiliateStudent(student)?'<div class="affiliate-note">ملاحظة: الطالب انتساب للعام الدراسي ٢٠٢٦ - ٢٠٢٧</div>':''}
+      </div>
+      <div class="photo-frame">مكان لصق صورة الطالب</div>
+    </div>  
   </div>  
 `).join("");  
 
@@ -2415,12 +2450,20 @@ printWindow.document.write(`
       }  
       h3, h4 { text-align: center; margin: 7px 0; }  
       h3 { color: #245b86; }  
-      .name {  
-        text-align: center;  
-        font-weight: bold;  
-        font-size: 17px;  
-        margin: 12px 0;  
-      }  
+      .card-body { display:flex; flex-direction:row-reverse; align-items:flex-start; gap:8px; }
+      .details { flex:1; min-width:0; }
+      .affiliate-note { margin-top:10px; padding:7px; border:1px solid #b7791f; background:#fff7e6; color:#7c4a03; font-weight:bold; text-align:center; font-size:11px; }
+      .photo-frame {
+        width:25mm; height:33mm; flex:0 0 25mm; border:2px dashed #245b86;
+        display:flex; align-items:center; justify-content:center; text-align:center;
+        color:#64748b; font-size:9px; padding:3px; background:#fff;
+      }
+      .name {
+        text-align: center;
+        font-weight: bold;
+        font-size: 15px;
+        margin: 8px 0;
+      }
       p {  
         margin: 8px 0;  
         font-size: 13px;  
