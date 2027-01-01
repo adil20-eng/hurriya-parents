@@ -2038,6 +2038,88 @@ if (sectionFilter) {
 })();
 
   
+// ===== كشف الطلاب ذوي البيانات الناقصة =====
+(function () {
+  if (document.getElementById("incompleteStudentsButton")) return;
+
+  const button = document.createElement("button");
+  button.id = "incompleteStudentsButton";
+  button.type = "button";
+  button.textContent = "⚠️ كشف الطلاب ذوي البيانات الناقصة";
+  button.style.background = "#b7791f";
+  button.style.margin = "12px 0";
+
+  const panel = document.createElement("div");
+  panel.id = "incompleteStudentsPanel";
+  panel.className = "hidden";
+  panel.style.cssText =
+    "background:#fff8e8;border:1px solid #e5c77b;border-radius:10px;padding:12px;margin:10px 0;text-align:right";
+
+  $("studentsList").insertAdjacentElement("beforebegin", button);
+  button.insertAdjacentElement("afterend", panel);
+
+  button.addEventListener("click", function () {
+    const missingStudents = currentStudents.map(student => {
+      const missing = [];
+
+      if (!String(student.student_name || "").trim())
+        missing.push("الاسم");
+
+      if (!String(student.phone || "").trim())
+        missing.push("رقم الهاتف");
+
+      if (!String(student.department || "").trim())
+        missing.push("القسم");
+
+      if (!String(student.stage || "").trim())
+        missing.push("المرحلة");
+
+      if (!String(student.section || "").trim())
+        missing.push("الشعبة");
+
+      return { student, missing };
+    }).filter(item => item.missing.length > 0);
+
+    panel.replaceChildren();
+    panel.classList.toggle("hidden");
+
+    if (panel.classList.contains("hidden")) return;
+
+    const heading = document.createElement("h3");
+    heading.textContent =
+      "الطلاب ذوو البيانات الناقصة: " + missingStudents.length;
+    panel.appendChild(heading);
+
+    if (!missingStudents.length) {
+      panel.textContent = "ممتاز! جميع الطلاب لديهم البيانات المطلوبة.";
+      return;
+    }
+
+    missingStudents.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "student";
+
+      const name = document.createElement("strong");
+      name.textContent =
+        fullStudentName(item.student) || "اسم غير محدد";
+
+      const number = document.createElement("p");
+      number.textContent =
+        "الرقم المدرسي: " +
+        (item.student.student_number || "غير محدد");
+
+      const missing = document.createElement("p");
+      missing.textContent =
+        "البيانات الناقصة: " + item.missing.join("، ");
+      missing.style.color = "#b45309";
+
+      card.append(name, number, missing);
+      panel.appendChild(card);
+    });
+  });
+})();
+
+  
 </script>
 </body>
 </html>
