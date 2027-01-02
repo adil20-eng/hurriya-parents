@@ -119,6 +119,7 @@ button:disabled{opacity:.6}
 <h3>قائمة طلبة الانتساب ٢٠٢٦ - ٢٠٢٧</h3>
 <p id="affiliateStudentsCount">عدد الطلبة: 0</p>
 <div id="affiliateStudentsList"></div>
+<button type="button" id="printAffiliateStudents">طباعة قائمة الانتساب</button>
 <button type="button" id="closeAffiliateStudents">إغلاق القائمة</button>
   </div>
 <h3>البحث والتصفية</h3>  
@@ -383,6 +384,48 @@ $("affiliateStudentsPanel").classList.remove("hidden");
 
 $("closeAffiliateStudents").addEventListener("click",()=>{
 $("affiliateStudentsPanel").classList.add("hidden");
+});
+  $("printAffiliateStudents").addEventListener("click",()=>{
+const students=currentStudents.filter(s=>
+Number(s.is_affiliate)===1 || s.is_affiliate===true
+);
+
+const rows=students.map((s,i)=>`
+<tr>
+<td>${i+1}</td>
+<td>${escapeHtml(fullStudentName(s)||"")}</td>
+<td>${escapeHtml(s.student_number||"")}</td>
+</tr>`).join("");
+
+const w=window.open("","_blank");
+if(!w){alert("يرجى السماح بفتح النوافذ المنبثقة للطباعة");return;}
+
+w.document.write(`
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>قائمة طلبة الانتساب</title>
+<style>
+body{font-family:Arial;padding:25px;text-align:center}
+h2,h3{margin:8px}
+table{width:100%;border-collapse:collapse;margin-top:25px}
+th,td{border:1px solid #333;padding:10px}
+th{background:#eee}
+</style>
+</head>
+<body>
+<h2>إعدادية الحرية المهنية</h2>
+<h3>قائمة طلبة الانتساب للعام الدراسي ٢٠٢٦ - ٢٠٢٧</h3>
+<p>عدد الطلبة: ${students.length}</p>
+<table>
+<tr><th>ت</th><th>اسم الطالب</th><th>الرقم المدرسي</th></tr>
+${rows}
+</table>
+<script>window.onload=()=>window.print();<\/script>
+</body>
+</html>
+`);
+w.document.close();
 });
   
 function renderStudents(){  
