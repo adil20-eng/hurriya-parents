@@ -109,11 +109,18 @@ button:disabled{opacity:.6}
 <button id="cancelEdit" class="cancelButton hidden" type="button">إلغاء التعديل</button>  
 </form>  
 <div class="toolbar">  
-<button id="refreshStudents" type="button">تحديث قائمة الطلاب</button>  
+<button id="refreshStudents" type="button">تحديث قائمة الطلاب</button>
+<button id="showAffiliateStudents" type="button">قائمة طلبة الانتساب</button>  
 <button id="importButton" type="button">استيراد Excel</button>  
 <button id="exportButton" type="button">تصدير Excel</button>  
 </div>  
-<input id="excelFile" class="hidden" type="file" accept=".xlsx,.xls,.csv">  
+<input id="excelFile" class="hidden" type="file" accept=".xlsx,.xls,.csv">
+  <div id="affiliateStudentsPanel" class="hidden" style="background:white;border:2px solid #d6a63c;border-radius:10px;padding:15px;margin:12px 0;text-align:right">
+<h3>قائمة طلبة الانتساب ٢٠٢٦ - ٢٠٢٧</h3>
+<p id="affiliateStudentsCount">عدد الطلبة: 0</p>
+<div id="affiliateStudentsList"></div>
+<button type="button" id="closeAffiliateStudents">إغلاق القائمة</button>
+  </div>
 <h3>البحث والتصفية</h3>  
 <input id="searchStudent" placeholder="ابحث بالاسم الكامل أو الرقم المدرسي أو الهاتف">  
 <div class="filters">  
@@ -354,6 +361,29 @@ updateReport();
 $("studentMessage").textContent="تم تحميل قائمة الطلاب. عدد الطلاب: "+currentStudents.length;  
 }catch(e){$("studentMessage").textContent="تعذر تحميل الطلاب: "+e.message;}  
 }  
+  $("showAffiliateStudents").addEventListener("click",()=>{
+const students=currentStudents.filter(s=>
+Number(s.is_affiliate)===1 || s.is_affiliate===true
+);
+$("affiliateStudentsCount").textContent="عدد الطلبة: "+students.length;
+const list=$("affiliateStudentsList");
+list.replaceChildren();
+
+if(!students.length){
+list.textContent="لا يوجد طلبة انتساب حالياً.";
+}else{
+students.forEach((s,i)=>{
+const p=document.createElement("p");
+p.textContent=(i+1)+"- "+fullStudentName(s)+" — الرقم المدرسي: "+(s.student_number||"غير متوفر");
+list.appendChild(p);
+});
+}
+$("affiliateStudentsPanel").classList.remove("hidden");
+});
+
+$("closeAffiliateStudents").addEventListener("click",()=>{
+$("affiliateStudentsPanel").classList.add("hidden");
+});
   
 function renderStudents(){  
 const list=$("studentsList");  
