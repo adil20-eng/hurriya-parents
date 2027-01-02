@@ -1,0 +1,16 @@
+name = "hurriya-parents-api"
+main = "worker.js"
+compatibility_date = "2026-12-12"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hurriya-parents-db"
+database_id = "f8655610-9fc1-4869-875a-96b2f07d19d0"
+
+[[ratelimits]]
+name = "PARENT_RATE_LIMITER"
+namespace_id = "8261227"
+
+[ratelimits.simple]
+limit = 5
+period = 60
